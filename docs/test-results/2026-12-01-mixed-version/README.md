@@ -75,8 +75,8 @@ slot beyond the restart".
 ## X-5 — relay of an invalid momentum through v0.0.10 nodes to dev nodes
 
 `x5-invalidrelay.log` (full test output), `x5-node-evidence.log` (the key
-node-log lines), test `test/e2e/invalidrelay_test.go`, design note in the
-PR body. A sixth node (the injector, dev build + a LAB-ONLY overlay that
+node-log lines), test `test/e2e/invalidrelay_test.go` (the findings are in
+its doc comment). A sixth node (the injector, dev build + a LAB-ONLY overlay that
 activates only with `ZNN_INJECT_INVALID` set) peers **only** with the two
 v0.0.10 nodes on a dedicated docker network and gossips 3 structurally
 valid but consensus-invalid momentums (fresh unelected producer key, so
@@ -104,7 +104,7 @@ devnet (a one-block fork healing in ~1 min, a three-way fork healing in
 ~5 min across runs); without injection the same net held one chain at
 600/600 checks over 6 h. The crafts enter no chain — the forks are
 legitimately produced momentums racing while the extra peer and the
-refusal/sync churn disturb slot timing. Details in the design note.
+refusal/sync churn disturb slot timing. Details in the test's doc comment.
 
 ## Not covered here
 
