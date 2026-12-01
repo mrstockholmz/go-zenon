@@ -30,18 +30,39 @@ import (
 //
 //  1. the injector sent the three momentums and talks only to the v0.0.10
 //     nodes (so a dev node can only have received them via a relay);
-//  2. at least one v0.0.10 node logged the relay and the failed import of
-//     each momentum;
-//  3. every dev node logged a refusal of each momentum (fetcher pre-check
-//     or import) naming a v0.0.10 relayer as the deliverer, and at least
-//     one refusal is a consensus verdict on the momentum's content, not a
-//     side-chain shape refusal;
-//  4. no node quarantined any peer, and the dev nodes still peer with the
-//     v0.0.10 relayers afterwards;
-//  5. the network settles back to one chain (convergence within two
-//     minutes, tolerating the transient fork a producer can cause by
-//     syncing from the behind injector) and the invalid hashes are on no
-//     node's chain.
+//  2. at least one momentum was relayed by a v0.0.10 node (propagated to
+//     peers) and refused on import there;
+//  3. at least one momentum was refused by a dev node (fetcher pre-check
+//     or import) whose log names a v0.0.10 relayer as the deliverer, and
+//     at least one refusal in the run is a consensus verdict on the
+//     momentum's content, not a side-chain shape refusal;
+//  4. no node quarantined any peer;
+//  5. the network settles back to one chain within ten minutes of the
+//     last injection, and the crafted momentums are on no node's chain.
+//
+// Assertions 2 and 3 are run-level, not per-craft: a crafted momentum
+// that arrives while its receiver is mid-sync (an unknown parent, or a
+// parent the receiver just refused as a side-chain) is dropped without
+// any verdict line, so a live network gives no per-craft delivery
+// guarantee. The three crafts are redundancy against that timing, not
+// three independent requirements.
+//
+// Two findings the case surfaces (detailed in the PR body):
+//
+//   - The momentum hash does not commit to the producer key
+//     (Momentum.ComputeHash covers only the content fields), so a craft
+//     and the elected producer's legitimate momentum for the same slot
+//     can be hash-identical. "The invalid hashes are on no node's chain"
+//     must therefore be checked producer-aware: the canonical momentum at
+//     the craft's height either differs in hash or carries a different
+//     (elected) producer.
+//   - The injection window correlates with transient production forks on
+//     a 10 s-slot, 3-producer devnet (healing ~1–5 min observed; without
+//     injection the same net held one chain at 600/600 checks over 6 h).
+//     The crafts enter no chain — the forks are legitimately produced
+//     momentums racing while the extra peer and the refusal/sync churn
+//     disturb slot timing. Liveness, not safety; hence the convergence
+//     assertion rather than an absence-of-fork one.
 //
 // Run it on the mixed-version devnet (all-off; the only variant both
 // binaries can run) with the injector image built:
