@@ -1,0 +1,35 @@
+# Overlay for docker-compose.yml: a mixed-version devnet (test plan L5,
+# cases X-1..X-3): every service runs either the dev image or the official
+# v0.0.10 image (test/devnet/build-image-v0010.sh), on one shared genesis.
+#
+# Default split (X-1): pillar/pillar3/rpc on dev, pillar2/observer on
+# v0.0.10, so both versions produce momentums and both versions follow the
+# chain. mixed-rolling.sh (X-3) overrides the per-service image variables
+# one service at a time.
+#
+# Genesis: all-off. It is the only shipped variant both binaries can run:
+# v0.0.10 implements none of the sporks this branch adds, and a spork in
+# the genesis that the binary lacks halts it at the enforcement height
+# (that case is X-4, covered by test/e2e/sporkhalt_test.go).
+x-genesis-volume: &genesis-volume
+  - ${DEVNET_GENESIS:?set DEVNET_GENESIS to a genesis file}:/devnet/genesis.json:ro
+
+services:
+  pillar:
+    image: ${PILLAR_IMAGE:-go-zenon-devnet:latest}
+    volumes: *genesis-volume
+  pillar2:
+    image: ${PILLAR2_IMAGE:-go-zenon-devnet:v0.0.10}
+    volumes: *genesis-volume
+  pillar3:
+    image: ${PILLAR3_IMAGE:-go-zenon-devnet:latest}
+    volumes: *genesis-volume
+  rpc:
+    image: ${RPC_IMAGE:-go-zenon-devnet:latest}
+    volumes: *genesis-volume
+  observer:
+    image: ${OBSERVER_IMAGE:-go-zenon-devnet:v0.0.10}
+    volumes: *genesis-volume
+  syncnode:
+    image: ${SYNCNODE_IMAGE:-go-zenon-devnet:latest}
+    volumes: *genesis-volume

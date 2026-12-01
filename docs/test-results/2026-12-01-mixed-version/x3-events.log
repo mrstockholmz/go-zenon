@@ -1,0 +1,26 @@
+01:49:32 all five nodes on go-zenon-devnet:v0.0.10
+waiting for rpc: <urlopen error [Errno 111] Connection refused>
+rpc frontier 30 >= 30
+01:55:14 baseline (all v0.0.10): oneChain True ok True producers {'z1qznll3hchu0dwej3c9r4dgrp6e30tq8l7qv2em': 1, 'z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un': 11, 'z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e': 10, 'z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq': 8}
+01:55:14 step 1: replacing pillar with go-zenon-devnet:latest
+waiting for pillar: <urlopen error [Errno 111] Connection refused>
+pillar synced at 30 (state 2)
+01:55:20 step 1: pillar on dev, check ok=True
+01:55:20 step 2: replacing pillar2 with go-zenon-devnet:latest
+waiting for pillar2: <urlopen error [Errno 111] Connection refused>
+pillar2 synced at 31 (state 2)
+01:55:26 step 2: pillar2 on dev, check ok=True
+01:55:26 step 3: replacing pillar3 with go-zenon-devnet:latest
+waiting for pillar3: <urlopen error [Errno 111] Connection refused>
+pillar3 synced at 32 (state 2)
+01:55:32 step 3: pillar3 on dev, check ok=True
+01:55:32 step 4: replacing rpc with go-zenon-devnet:latest
+waiting for rpc: <urlopen error [Errno 111] Connection refused>
+rpc synced at 32 (state 2)
+01:55:38 step 4: rpc on dev, check ok=True
+01:55:38 step 5: replacing observer with go-zenon-devnet:latest
+waiting for observer: <urlopen error [Errno 111] Connection refused>
+observer synced at 33 (state 2)
+01:55:44 step 5: observer on dev, check ok=True
+01:55:44 final: all five on dev, oneChain True gaps>15s [[1, 56166580], [2, 50], [4, 20]]
+01:55:44 rolling upgrade PASS (evidence in /tmp/x3-rolling-2)

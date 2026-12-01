@@ -1,0 +1,18 @@
+{
+  "devVersion": {
+    "version": "v0.0.10-alphanet-734-gabe1fa6",
+    "commit": "abe1fa69ab60fdf6e90ba96f80eaf658a8e2a846"
+  },
+  "v0010Version": {
+    "version": "v0.0.10",
+    "commit": ""
+  },
+  "intendedMethodGaps": [
+    {
+      "method": "embedded.plasma.getVariables",
+      "missingOn": "v0.0.10"
+    }
+  ],
+  "unintendedDiffs": [],
+  "ok": true
+}
