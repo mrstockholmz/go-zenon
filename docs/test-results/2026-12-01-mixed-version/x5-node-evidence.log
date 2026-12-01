@@ -1,0 +1,15 @@
+# X-5 node-log evidence, run 12 (2026-12-01 ~13:22 UTC). Full test output: x5-invalidrelay.log
+
+## v0.0.10 relayer (pillar2) relays craft 0d38a325@4067 before import, then refuses it:
+t=2026-12-01T13:22:10+0000 lvl=info msg="propagated momentum to peers" module=handler num-peers=4 momentum-identifier="{Hash:0d38a3250b22a0180835ddfe72520e013df5eff045dbc104bfd255c1189184c3 Height:4067}"
+t=2026-12-01T13:22:10+0000 lvl=warn msg="momentum import failed" module=handler submodule=fetcher peer=58f89d9ddcc6acbd momentum=4067 hash="[13 56 163 37]" reason="side-chain momentum {0d38a3250b22a0180835ddfe72520e013df5eff045dbc104bfd255c1189184c3 4067} rejected: momentum producer is invalid"
+
+## dev node (pillar3) refuses the same craft, delivered by pillar2 (b552e26e...):
+t=2026-12-01T13:22:10+0000 lvl=warn msg="momentum import failed" module=handler submodule=fetcher peer=b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9 momentum=4067 hash="[13 56 163 37]" reason="side-chain momentum {0d38a3250b22a0180835ddfe72520e013df5eff045dbc104bfd255c1189184c3 4067} rejected: momentum producer is invalid"
+
+## quarantine lines across all five nodes in the window (want none):
+pillar: 0
+pillar2: 0
+pillar3: 0
+rpc: 0
+observer: 0

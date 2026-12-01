@@ -72,10 +72,41 @@ devnet's 10 s cadence a ~6 s restart does not span a full slot, so this
 run cannot show a missed slot at all; the pass criterion is "no missed
 slot beyond the restart".
 
+## X-5 — relay of an invalid momentum through v0.0.10 nodes to dev nodes
+
+`x5-invalidrelay.log` (full test output), `x5-node-evidence.log` (the key
+node-log lines), test `test/e2e/invalidrelay_test.go`, design note in the
+PR body. A sixth node (the injector, dev build + a LAB-ONLY overlay that
+activates only with `ZNN_INJECT_INVALID` set) peers **only** with the two
+v0.0.10 nodes on a dedicated docker network and gossips 3 structurally
+valid but consensus-invalid momentums (fresh unelected producer key, so
+the producer-election check rejects them). Pass criteria: no honest peer
+quarantined; the invalid momentums on no node's chain; the network back
+to one chain.
+
+Result (PASS, 240 s): crafts at heights 4067/4068/4072. Two of the three
+crafts were relayed by both v0.0.10 nodes (`propagated momentum to
+peers`) and refused by all three dev nodes with the clean
+`momentum producer is invalid` verdict, delivered by the v0.0.10 relayer;
+the third was relayed and refused by pillar2 but silently dropped by the
+dev nodes (arrived mid-sync with an unknown parent — no verdict line, a
+normal fetcher behaviour the test asserts around at run level). Zero
+`quarantining peer` lines on all five nodes; the canonical momentum at
+each craft's height differs from the craft (one craft is hash-identical
+to the elected producer's legitimate same-slot momentum — the momentum
+hash does not commit to the producer key — and the producer-aware check
+confirms the craft itself is not on the chain); one chain 1m21s after
+the last injection.
+
+Secondary observation (liveness, not safety): the injection window
+correlates with transient production forks on this 10 s-slot 3-producer
+devnet (a one-block fork healing in ~1 min, a three-way fork healing in
+~5 min across runs); without injection the same net held one chain at
+600/600 checks over 6 h. The crafts enter no chain — the forks are
+legitimately produced momentums racing while the extra peer and the
+refusal/sync churn disturb slot timing. Details in the design note.
+
 ## Not covered here
 
 - X-4 (spork activated on the mixed network): covered by
   `test/e2e/sporkhalt_test.go` (S-4/X-4, PR #19).
-- X-5 (relay of an invalid momentum through v0.0.10 nodes to dev nodes):
-  needs fault injection of a crafted momentum; the N-5 fault-peer harness
-  (PR pending) is the starting point. Not run yet.

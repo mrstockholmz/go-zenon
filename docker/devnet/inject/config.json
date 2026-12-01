@@ -1,0 +1,40 @@
+{
+    "DataPath": "/root/.znn",
+    "GenesisFile": "/root/.znn/genesis.json",
+    "LogLevel": "info",
+    "Name": "devnet-inject",
+    "Net": {
+        "BootstrapPeers": [
+            "/ip4/172.31.0.12/tcp/35995/p2p/16Uiu2HAmQroSuHiJbVYRSvdU3HCTGuSsy1a3s4Jzx6LMaTVRiyyW"
+        ],
+        "ListenHost": "0.0.0.0",
+        "ListenPort": 35995,
+        "MaxPeers": 2,
+        "MaxPendingPeers": 2,
+        "MinConnectedPeers": 1,
+        "MinPeers": 1,
+        "Seeders": [
+            "enode://b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9@172.31.0.12:35995",
+            "enode://2ac132862baaa3db330bc21181069c496c7f52fa4d87d38ba6968236b04f1ef5c3a9249cc2834a1f5c470bf66addef8fde9e844563a3b6a9c4cacbee2902b063@172.31.0.14:35995"
+        ]
+    },
+    "RPC": {
+        "EnableHTTP": true,
+        "EnableWS": true,
+        "Endpoints": [],
+        "HTTPCors": [
+            "*"
+        ],
+        "HTTPHost": "0.0.0.0",
+        "HTTPPort": 35997,
+        "HTTPVirtualHosts": [
+            "*"
+        ],
+        "WSHost": "0.0.0.0",
+        "WSOrigins": [
+            "*"
+        ],
+        "WSPort": 35998
+    },
+    "WalletPath": "/root/.znn/wallet"
+}

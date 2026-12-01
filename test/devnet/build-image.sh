@@ -10,19 +10,26 @@
 #
 #   GOIMG=golang:1.24.1-alpine test/devnet/build-image.sh
 #   FAST=1 test/devnet/build-image.sh     # the test build, image go-zenon-devnet-fast:latest
+#   INJECT=1 test/devnet/build-image.sh   # the X-5 injector build, image go-zenon-devnet-inject:latest
 #
 # FAST=1 adds the files in test/devnet/fast/ through a Go build overlay: a short
 # epoch, short locks and a bridge administrator whose key the driver holds. The
 # version string of that binary ends in "+fast-constants". It is for procedure P11
 # only; it is not the binary under test for anything else.
 #
+# INJECT=1 adds the ZNN_INJECT_INVALID-gated invalid-momentum injector
+# (test/devnet/inject/) through a Go build overlay, for TEST-PLAN.md X-5 only.
+#
 # The source directory must be mountable by the docker VM (with Colima: under $HOME).
 set -eu
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 GOIMG="${GOIMG:-golang:1.24.1-alpine}"
 FAST="${FAST:-0}"
+INJECT="${INJECT:-0}"
 if [ "$FAST" = 1 ]; then
   IMAGE="${IMAGE:-go-zenon-devnet-fast:latest}"; OUT="$ROOT/build/linux-fast"
+elif [ "$INJECT" = 1 ]; then
+  IMAGE="${IMAGE:-go-zenon-devnet-inject:latest}"; OUT="$ROOT/build/linux-inject"
 else
   IMAGE="${IMAGE:-go-zenon-devnet:latest}"; OUT="$ROOT/build/linux"
 fi
@@ -36,6 +43,10 @@ OVERLAY=""
 if [ "$FAST" = 1 ]; then
   VERSION="$VERSION+fast-constants"
   "$ROOT/test/devnet/fast/overlay.sh" "$ROOT" /src > "$OUT/overlay.json"
+  OVERLAY="-overlay /out/overlay.json"
+elif [ "$INJECT" = 1 ]; then
+  VERSION="$VERSION+inject"
+  "$ROOT/test/devnet/inject/overlay.sh" "$ROOT" /src > "$OUT/overlay.json"
   OVERLAY="-overlay /out/overlay.json"
 fi
 
