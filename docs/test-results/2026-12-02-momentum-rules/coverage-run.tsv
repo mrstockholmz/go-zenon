@@ -1,0 +1,2 @@
+verifier-rule	momentum.changesHash	E1:V-4
+verifier-rule	momentum.contentByteBound	E1:V-5

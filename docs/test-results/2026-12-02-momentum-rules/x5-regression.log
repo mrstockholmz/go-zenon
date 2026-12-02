@@ -1,0 +1,21 @@
+e2e: endpoints [http://localhost:37997 http://localhost:37991], chain 69, start height 3, account indexes from 1192
+e2e: sporks enforced: []
+e2e: node v0.0.10-alphanet-734-gabe1fa6, fast constants: false
+=== RUN   TestInvalidMomentumRelay
+    invalidrelay_test.go:209: injected momentums: 99dc172b313548b3ab135695881b880078e812ffd24c50b619dfc4eeda4f5fe3, c6a391378ecf0bc3b34603e73ff1d8d24ebf32407a3bb8f4c7ef4241f86a1e59, 34f812f98fa64293a85aca54fe3e5c8f3b1874ee029b5e492f2a35e2c4dc6360
+    invalidrelay_test.go:324: craft 99dc172b3135@10: relayed+refused by v0.0.10 [pillar2 observer]; refused by dev [pillar pillar3 rpc]
+    invalidrelay_test.go:324: craft c6a391378ecf@11: relayed+refused by v0.0.10 [pillar2]; refused by dev []
+    invalidrelay_test.go:324: craft 34f812f98fa6@12: relayed+refused by v0.0.10 [pillar2]; refused by dev []
+    invalidrelay_test.go:363: pillar: 4 peers after the relay
+    invalidrelay_test.go:363: pillar3: 4 peers after the relay
+    invalidrelay_test.go:363: rpc: 4 peers after the relay
+    invalidrelay_test.go:427: network converged to one chain 1m11s after the last injection (height 14)
+    invalidrelay_test.go:460: pillar2: craft c6a391378ecf0bc3b34603e73ff1d8d24ebf32407a3bb8f4c7ef4241f86a1e59 shares its hash with the elected producer's momentum at height 11 (producer z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e) — the craft itself is not on the chain
+    invalidrelay_test.go:460: observer: craft c6a391378ecf0bc3b34603e73ff1d8d24ebf32407a3bb8f4c7ef4241f86a1e59 shares its hash with the elected producer's momentum at height 11 (producer z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e) — the craft itself is not on the chain
+    invalidrelay_test.go:460: pillar: craft c6a391378ecf0bc3b34603e73ff1d8d24ebf32407a3bb8f4c7ef4241f86a1e59 shares its hash with the elected producer's momentum at height 11 (producer z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e) — the craft itself is not on the chain
+    invalidrelay_test.go:460: pillar3: craft c6a391378ecf0bc3b34603e73ff1d8d24ebf32407a3bb8f4c7ef4241f86a1e59 shares its hash with the elected producer's momentum at height 11 (producer z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e) — the craft itself is not on the chain
+    invalidrelay_test.go:460: rpc: craft c6a391378ecf0bc3b34603e73ff1d8d24ebf32407a3bb8f4c7ef4241f86a1e59 shares its hash with the elected producer's momentum at height 11 (producer z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e) — the craft itself is not on the chain
+X-5: 3 invalid momentums relayed through [pillar2 observer] to [pillar pillar3 rpc]; no peer quarantined; one chain at height 14
+--- PASS: TestInvalidMomentumRelay (166.71s)
+PASS
+ok  	github.com/zenon-network/go-zenon/test/e2e	221.841s

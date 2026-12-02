@@ -488,9 +488,9 @@ verifier-rule	account_block.version
 verifier-rule	momentum.acknowledgementRecency	
 verifier-rule	momentum.all	
 verifier-rule	momentum.chainIdentifier	
-verifier-rule	momentum.changesHash	
+verifier-rule	momentum.changesHash	E1:V-4
 verifier-rule	momentum.content	
-verifier-rule	momentum.contentByteBound	
+verifier-rule	momentum.contentByteBound	E1:V-5
 verifier-rule	momentum.data	
 verifier-rule	momentum.getContext	
 verifier-rule	momentum.nextFusionPrice	

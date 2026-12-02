@@ -35,6 +35,11 @@ VARIANTS = {
     "all-off": {},
     # What mainnet enforces today: Accelerator, HTLC, Bridge and Liquidity. Legacy transport, no dynamic plasma.
     "mainnet-like": {"az": 0, "htlc": 0, "bridge-liq": 0},
+    # Dynamic plasma from genesis on the legacy transport: the only shape in
+    # which the devp2p fault injector (test/devnet/inject) reaches a
+    # plasma-active verifier (the all-on/staged/fast variants put libp2p
+    # before or with dynamic plasma, and v0.0.10 does not know the spork).
+    "dp-legacy": {"dynamic-plasma": 0},
     # Every spork of this binary. libp2p and dynamic plasma keep the stock heights, because their
     # switch-over while the network runs is itself under test (smoke test, procedure P4).
     "all-on": {"az": 0, "htlc": 0, "bridge-liq": 0, "ptlc": 0, "embedded-refund": 0, "epoch-reward-terms": 0,

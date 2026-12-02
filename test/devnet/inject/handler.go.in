@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/big"
 	"os"
 	"strconv"
 	"sync"
@@ -32,6 +33,7 @@ import (
 	"github.com/zenon-network/go-zenon/chain/nom"
 	"github.com/zenon-network/go-zenon/common/db"
 	"github.com/zenon-network/go-zenon/common/types"
+	"github.com/zenon-network/go-zenon/dp"
 	"github.com/zenon-network/go-zenon/p2p"
 	"github.com/zenon-network/go-zenon/protocol/downloader"
 	"github.com/zenon-network/go-zenon/protocol/fetcher"
@@ -152,9 +154,10 @@ func NewProtocolManager(minPeers int, networkId uint64, bridge ChainBridge) *Pro
 		nil)
 
 	// LAB-ONLY invalid-momentum injector for the mixed-version relay case
-	// (docs/TEST-PLAN.md X-5). Enabled by ZNN_INJECT_INVALID=<count>; never
-	// set in production, and never compiled without the test/devnet/inject
-	// overlay. See injectInvalidMomentums.
+	// (docs/TEST-PLAN.md X-5) and the producer-side verifier-rule cases
+	// (momentum.changesHash, momentum.contentByteBound). Enabled by
+	// ZNN_INJECT_INVALID=<count>; never set in production, and never compiled
+	// without the test/devnet/inject overlay. See injectInvalidMomentums.
 	if n := os.Getenv("ZNN_INJECT_INVALID"); n != "" {
 		count, err := strconv.Atoi(n)
 		if err != nil || count < 1 {
@@ -166,23 +169,174 @@ func NewProtocolManager(minPeers int, networkId uint64, bridge ChainBridge) *Pro
 	return manager
 }
 
-// injectInvalidMomentums is the LAB-ONLY X-5 fault injector. Once the node
-// is in sync it crafts, for <count> fresh frontiers, a momentum that is
-// structurally valid (it passes the fetcher's structural pre-check: chain
-// id, version, increasing timestamp, known parent, empty data and content,
-// zero prices, empty-patch changes hash, recomputed hash, valid signature)
-// but consensus-invalid: the signing key is freshly generated, so the
-// derived producer is never the elected one and the import-time producer
-// check rejects it. It gossips each momentum with BroadcastMomentum and
-// never inserts it locally.
+// Injection kinds (ZNN_INJECT_MODE; default "producer"):
 //
-// The case under test: nodes of earlier releases propagate a gossiped
+//	producer   — X-5: empty content, the correct empty-patch changes hash, a
+//	             fresh unelected producer key. The import-time producer check
+//	             refuses it.
+//	changeshash — V-4 (verifier-rule momentum.changesHash): like producer, but
+//	             the advertised changes hash is a fixed wrong value. The
+//	             import-time changes-hash check refuses it; that check runs
+//	             before the producer check, so the verdict names the changes
+//	             hash, not the producer.
+//	bytebound  — V-5 (verifier-rule momentum.contentByteBound): the content's
+//	             prefetched account blocks exceed the 8 MiB byte bound
+//	             (verifier.MaxMomentumContentBytes). The fetcher's raw
+//	             pre-check refuses it. ZNN_INJECT_CONTROL=<n> additionally
+//	             fires n control crafts: identical shape with tiny blocks,
+//	             which pass the byte-bound stage and are refused later — the
+//	             discrimination that attributes the fat crafts' refusal to
+//	             the byte bound and not to their structure.
+//
+// The craft mirrors the frontier momentum's version, so the same build
+// serves the all-off net (version 1) and a dynamic-plasma net (version 2,
+// with the resource prices set to the floor the verifier's minimum checks
+// require).
+const (
+	// injectFatBlockCount/injectFatBlockDataBytes size the V-5 fat craft:
+	// 9 blocks of 1 MiB data are ~9 MiB serialized, over the 8 MiB
+	// verifier.MaxMomentumContentBytes bound and under the 10 MiB
+	// ProtocolMaxMsgSize wire cap. The control craft is the same shape with
+	// 1 KiB of data per block.
+	injectFatBlockCount        = 9
+	injectFatBlockDataBytes    = 1 << 20
+	injectControlBlockDataSize = 1 << 10
+)
+
+// injectWrongChangesHash is the V-4 craft's advertised changes hash: a fixed
+// value that cannot equal the patch hash of the applied (empty) changes.
+var injectWrongChangesHash = types.Hash{0x5e, 0x11, 0xc4, 0x9e}
+
+// craftInjectBlocks builds count user-send blocks with dataSize bytes of
+// data each, on fresh single-block addresses (previous zero, height 1),
+// acknowledging the frontier, each signed by its own fresh key. The blocks
+// are honest in shape; their addresses hold no funds and no fused plasma,
+// so the VM refuses them if they ever reach import — which is never the
+// verdict under test: the fat craft is refused by the momentum byte bound
+// before any per-block work, and the control craft's later refusal is the
+// discrimination, not the assertion target.
+func craftInjectBlocks(frontier *nom.Momentum, count, dataSize int) ([]*nom.AccountBlock, nom.MomentumContent) {
+	blocks := make([]*nom.AccountBlock, 0, count)
+	content := make(nom.MomentumContent, 0, count)
+	for i := 0; i < count; i++ {
+		publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			log.Error("LAB-ONLY injector: block key generation failed", "reason", err)
+			return nil, nil
+		}
+		address := types.PubKeyToAddress(publicKey)
+		block := &nom.AccountBlock{
+			Version:              1,
+			ChainIdentifier:      frontier.ChainIdentifier,
+			BlockType:            nom.BlockTypeUserSend,
+			PreviousHash:         types.Hash{},
+			Height:               1,
+			MomentumAcknowledged: frontier.Identifier(),
+			Address:              address,
+			ToAddress:            address,
+			Amount:               big.NewInt(0),
+			TokenStandard:        types.ZnnTokenStandard,
+			Data:                 make([]byte, dataSize),
+			FusedPlasma:          10_000_000,
+			PublicKey:            publicKey,
+		}
+		block.Hash = block.ComputeHash()
+		block.Signature = ed25519.Sign(privateKey, block.Hash.Bytes())
+		blocks = append(blocks, block)
+		content = append(content, &types.AccountHeader{Address: address, HashHeight: block.Identifier()})
+	}
+	return blocks, content
+}
+
+// buildInjectCraft assembles one craft of the given kind extending frontier.
+// The momentum hash commits to the content and the changes hash, so both are
+// set before ComputeHash; the signature is over the final hash.
+func buildInjectCraft(kind string, frontier *nom.Momentum) (*nom.Momentum, *nom.DetailedMomentum) {
+	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		log.Error("LAB-ONLY injector: key generation failed", "reason", err)
+		return nil, nil
+	}
+	momentum := &nom.Momentum{
+		Version:         frontier.Version,
+		ChainIdentifier: frontier.ChainIdentifier,
+		PreviousHash:    frontier.Hash,
+		Height:          frontier.Height + 1,
+		// The next slot's start time (parent + BlockTime, 10 s), not now()
+		// and not parent+1: the producer lookup matches the timestamp
+		// against slot start times exactly, and an in-slot arrival passes
+		// the timestamp and future-drift checks (see the X-5 case).
+		TimestampUnix: frontier.TimestampUnix + 10,
+		ChangesHash:   db.PatchHash(db.NewPatch()),
+		PublicKey:     publicKey,
+	}
+	if momentum.Version >= 2 {
+		// Dynamic plasma is active: the verifier's minimum-price checks run
+		// before the content checks, so the craft must carry at least the
+		// floor prices to reach the check under test.
+		momentum.NextFusionPrice = dp.MinResourcePrice
+		momentum.NextWorkPrice = dp.MinResourcePrice
+	}
+	detailed := &nom.DetailedMomentum{Momentum: momentum}
+	switch kind {
+	case "changeshash":
+		momentum.ChangesHash = injectWrongChangesHash
+	case "bytebound", "bytebound-control":
+		dataSize := injectFatBlockDataBytes
+		if kind == "bytebound-control" {
+			dataSize = injectControlBlockDataSize
+		}
+		blocks, content := craftInjectBlocks(frontier, injectFatBlockCount, dataSize)
+		if blocks == nil {
+			return nil, nil
+		}
+		momentum.Content = content
+		detailed.AccountBlocks = blocks
+	}
+	momentum.Hash = momentum.ComputeHash()
+	momentum.Signature = ed25519.Sign(privateKey, momentum.Hash.Bytes())
+	return momentum, detailed
+}
+
+// injectInvalidMomentums is the LAB-ONLY fault injector. Once the node is
+// in sync it crafts, for <count> fresh frontiers, a momentum of the kind
+// ZNN_INJECT_MODE selects (default "producer": structurally valid — it
+// passes the fetcher's structural pre-check — but consensus-invalid: the
+// signing key is freshly generated, so the derived producer is never the
+// elected one and the import-time producer check rejects it). It gossips
+// each momentum with BroadcastMomentum and never inserts it locally.
+//
+// The X-5 case under test: nodes of earlier releases propagate a gossiped
 // momentum before importing it (their fetcher validator is a no-op), so
 // the invalid momentum is relayed by honest v0.0.10 nodes to dev nodes,
 // and no honest relayer may be quarantined for it. The injector bootstraps
 // only to the v0.0.10 nodes, so a dev node can only receive the momentum
 // through a v0.0.10 relay.
 func (pm *ProtocolManager) injectInvalidMomentums(count int) {
+	mode := os.Getenv("ZNN_INJECT_MODE")
+	if mode == "" {
+		mode = "producer"
+	}
+	control := 0
+	if mode == "bytebound" {
+		if n := os.Getenv("ZNN_INJECT_CONTROL"); n != "" {
+			if c, err := strconv.Atoi(n); err == nil && c > 0 {
+				control = c
+			}
+		}
+	}
+	// The firing plan: <count> crafts of the selected kind, interleaved
+	// with <control> control crafts (bytebound only), one per fresh
+	// frontier.
+	plan := make([]string, 0, count+control)
+	for i := 0; i < count || i < control; i++ {
+		if i < count {
+			plan = append(plan, mode)
+		}
+		if i < control {
+			plan = append(plan, mode+"-control")
+		}
+	}
 	// Wait until the node has caught up with its best peer. Exact equality
 	// holds for most of each production interval once the bulk sync is
 	// done; firing while still behind makes the crafted momentum a
@@ -199,9 +353,8 @@ func (pm *ProtocolManager) injectInvalidMomentums(count int) {
 		}
 		time.Sleep(2 * time.Second)
 	}
-	injected := 0
 	var lastHeight uint64
-	for injected < count {
+	for fired := 0; fired < len(plan); {
 		frontier := pm.chainman.CurrentBlock()
 		if frontier == nil || frontier.Height == lastHeight {
 			time.Sleep(500 * time.Millisecond)
@@ -209,51 +362,30 @@ func (pm *ProtocolManager) injectInvalidMomentums(count int) {
 		}
 		// Fire only on a fresh frontier. The crafted momentum must reach
 		// the network while the frontier is still its parent, so the import
-		// runs the consensus verdict on it (producer election) instead of
-		// refusing it as a non-longer side-chain. The injector learns
-		// frontiers by gossip, so a frontier older than a few seconds means
-		// the network has already moved on; wait for the next one.
+		// runs the consensus verdict on it instead of refusing it as a
+		// non-longer side-chain. The injector learns frontiers by gossip, so
+		// a frontier older than a few seconds means the network has already
+		// moved on; wait for the next one.
 		if age := time.Now().Unix() - int64(frontier.TimestampUnix); age > 8 {
 			time.Sleep(500 * time.Millisecond)
 			continue
 		}
-		publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
-		if err != nil {
-			log.Error("LAB-ONLY injector: key generation failed", "reason", err)
+		kind := plan[fired]
+		momentum, detailed := buildInjectCraft(kind, frontier)
+		if momentum == nil {
 			return
 		}
-		momentum := &nom.Momentum{
-			Version:         1, // all-off: dynamic plasma is not active
-			ChainIdentifier: frontier.ChainIdentifier,
-			PreviousHash:    frontier.Hash,
-			Height:          frontier.Height + 1,
-			// The next slot's start time (parent + BlockTime, 10 s), not
-			// now() and not parent+1. The producer lookup
-			// (consensus.producerAt) matches the timestamp against slot
-			// start times exactly, so a craft stamped parent+1 fails the
-			// lookup with "couldn't find producer for timestamp" before the
-			// election comparison; a now() stamp was observed refused as
-			// "timestamp not increasing" against the frontier's slot time
-			// (2026-12-01). Stamped with the next slot, an in-slot arrival
-			// passes the timestamp and future-drift checks and is refused by
-			// the producer-election comparison itself.
-			TimestampUnix: frontier.TimestampUnix + 10,
-			ChangesHash:   db.PatchHash(db.NewPatch()),
-			PublicKey:     publicKey,
-		}
-		momentum.Hash = momentum.ComputeHash()
-		momentum.Signature = ed25519.Sign(privateKey, momentum.Hash.Bytes())
-		detailed := &nom.DetailedMomentum{Momentum: momentum}
 		log.Info("LAB-ONLY injecting invalid momentum",
 			"momentum-identifier", momentum.Identifier(),
 			"hash", momentum.Hash,
-			"producer", types.PubKeyToAddress(publicKey),
-			"frontier", frontier.Identifier())
+			"producer", types.PubKeyToAddress(momentum.PublicKey),
+			"frontier", frontier.Identifier(),
+			"kind", kind)
 		pm.BroadcastMomentum(detailed, true)
 		lastHeight = frontier.Height
-		injected++
+		fired++
 	}
-	log.Info("LAB-ONLY injector done", "injected", injected)
+	log.Info("LAB-ONLY injector done", "injected", len(plan), "mode", mode)
 }
 
 // rejectPeer is the downloader's import-failure hook. When the bridge
