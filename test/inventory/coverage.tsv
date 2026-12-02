@@ -476,7 +476,7 @@ verifier-rule	account_block.getContext
 verifier-rule	account_block.hash	
 verifier-rule	account_block.isDynamicPlasmaActiveAtMA	
 verifier-rule	account_block.momentumAcknowledged	
-verifier-rule	account_block.plasmaFields	
+verifier-rule	account_block.plasmaFields	E1:TestContractReceiveRules
 verifier-rule	account_block.pow	
 verifier-rule	account_block.previous	
 verifier-rule	account_block.producer	

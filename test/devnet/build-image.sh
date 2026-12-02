@@ -20,16 +20,23 @@
 # INJECT=1 adds the ZNN_INJECT_INVALID-gated invalid-momentum injector
 # (test/devnet/inject/) through a Go build overlay, for TEST-PLAN.md X-5 only.
 #
+# TAMPER=1 adds the ZNN_TAMPER_RECEIVE_PLASMA / ZNN_RENEWAL_GATE_HEIGHT
+# contract-receive tamper (test/devnet/tamper/) through a Go build overlay,
+# for the verifier-rule case account_block.plasmaFields only.
+#
 # The source directory must be mountable by the docker VM (with Colima: under $HOME).
 set -eu
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 GOIMG="${GOIMG:-golang:1.24.1-alpine}"
 FAST="${FAST:-0}"
 INJECT="${INJECT:-0}"
+TAMPER="${TAMPER:-0}"
 if [ "$FAST" = 1 ]; then
   IMAGE="${IMAGE:-go-zenon-devnet-fast:latest}"; OUT="$ROOT/build/linux-fast"
 elif [ "$INJECT" = 1 ]; then
   IMAGE="${IMAGE:-go-zenon-devnet-inject:latest}"; OUT="$ROOT/build/linux-inject"
+elif [ "$TAMPER" = 1 ]; then
+  IMAGE="${IMAGE:-go-zenon-devnet-tamper:latest}"; OUT="$ROOT/build/linux-tamper"
 else
   IMAGE="${IMAGE:-go-zenon-devnet:latest}"; OUT="$ROOT/build/linux"
 fi
@@ -47,6 +54,10 @@ if [ "$FAST" = 1 ]; then
 elif [ "$INJECT" = 1 ]; then
   VERSION="$VERSION+inject"
   "$ROOT/test/devnet/inject/overlay.sh" "$ROOT" /src > "$OUT/overlay.json"
+  OVERLAY="-overlay /out/overlay.json"
+elif [ "$TAMPER" = 1 ]; then
+  VERSION="$VERSION+receive-rules-tamper"
+  "$ROOT/test/devnet/tamper/overlay.sh" "$ROOT" /src > "$OUT/overlay.json"
   OVERLAY="-overlay /out/overlay.json"
 fi
 

@@ -1,0 +1,30 @@
+package definition
+
+import (
+	"os"
+	"strconv"
+)
+
+// LAB-ONLY (test/devnet/tamper): with ZNN_RENEWAL_GATE_HEIGHT=<height> set,
+// lower CommunitySporkAddressRenewalStartHeight so a devnet can cross the
+// height from which the contract-receive rules apply at momentum insertion
+// (verifier/account_block.go AccountBlockTransactionInMomentum and
+// protocol/chain_bridge.go insertMomentum). The stock value 14567887 is a
+// mainnet height no devnet reaches, which is why the rules otherwise never
+// fire on a devnet. The var's only other consumer is the community-spork
+// renewal window (vm/embedded/implementation/spork.go), which is inert on a
+// devnet that sends no community-spork transactions. Unset or invalid
+// leaves the stock value. This file is added to the package only through
+// the build overlay (test/devnet/tamper/overlay.sh); stock builds do not
+// contain it.
+func init() {
+	v := os.Getenv("ZNN_RENEWAL_GATE_HEIGHT")
+	if v == "" {
+		return
+	}
+	n, err := strconv.ParseUint(v, 10, 64)
+	if err != nil || n == 0 {
+		return
+	}
+	CommunitySporkAddressRenewalStartHeight = n
+}

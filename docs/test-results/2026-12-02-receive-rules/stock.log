@@ -1,0 +1,15 @@
+e2e: endpoints [http://localhost:37997 http://localhost:37991], chain 69, start height 3, account indexes from 1192
+e2e: sporks enforced: []
+e2e: node v0.0.10-alphanet-740-gea7e7fa+receive-rules-tamper, fast constants: false
+=== RUN   TestContractReceiveRules
+    receiverules_test.go:124: tampered momentum at height 21 broadcast by znnd-devnet-pillar2 carries poisoned receive 846ac4d5cba33b4c070a4cf702af145f3cb30ce57df3512fdcc9fc05677a23a0
+    receiverules_test.go:254: znnd-devnet-pillar: pool took the served poisoned bytes: t=2026-12-02T12:31:00+0000 lvl=info msg="replacing account-block with different bytes but same identifier" module=chain module=account-pool header="{Address:z1qxemdeddedxstakexxxxxxxxxxxxxxxxjv8v62 HashHeight:{Hash:846ac4d5cba33b4c070a4cf702af145f3cb30ce57df3512fdcc9fc05677a23a0 Height:6}}"
+    receiverules_test.go:254: znnd-devnet-pillar3: pool took the served poisoned bytes: t=2026-12-02T12:31:00+0000 lvl=info msg="replacing account-block with different bytes but same identifier" module=chain module=account-pool header="{Address:z1qxemdeddedxstakexxxxxxxxxxxxxxxxjv8v62 HashHeight:{Hash:846ac4d5cba33b4c070a4cf702af145f3cb30ce57df3512fdcc9fc05677a23a0 Height:6}}"
+    receiverules_test.go:254: znnd-devnet-rpc: pool took the served poisoned bytes: t=2026-12-02T12:31:00+0000 lvl=info msg="replacing account-block with different bytes but same identifier" module=chain module=account-pool header="{Address:z1qxemdeddedxstakexxxxxxxxxxxxxxxxjv8v62 HashHeight:{Hash:846ac4d5cba33b4c070a4cf702af145f3cb30ce57df3512fdcc9fc05677a23a0 Height:6}}"
+    receiverules_test.go:254: znnd-devnet-observer: pool took the served poisoned bytes: t=2026-12-02T12:31:00+0000 lvl=info msg="replacing account-block with different bytes but same identifier" module=chain module=account-pool header="{Address:z1qxemdeddedxstakexxxxxxxxxxxxxxxxjv8v62 HashHeight:{Hash:846ac4d5cba33b4c070a4cf702af145f3cb30ce57df3512fdcc9fc05677a23a0 Height:6}}"
+    receiverules_test.go:297: receive 846ac4d5cba33b4c070a4cf702af145f3cb30ce57df3512fdcc9fc05677a23a0 committed canonical (usedPlasma 0) on all 5 nodes below the gate; 4 pool replacements of the served poison
+    receiverules_test.go:323: network converged to one chain 46s after the last injection (height 25)
+receive-rules stock arm: no refusals, 4 pool replacements of the served poison, receive committed canonical (usedPlasma 0) on every chain, one chain
+--- PASS: TestContractReceiveRules (237.43s)
+PASS
+ok  	github.com/zenon-network/go-zenon/test/e2e	322.639s

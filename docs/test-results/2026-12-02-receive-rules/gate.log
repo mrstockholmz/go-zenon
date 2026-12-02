@@ -1,0 +1,15 @@
+e2e: endpoints [http://localhost:37997 http://localhost:37991], chain 69, start height 3, account indexes from 1192
+e2e: sporks enforced: []
+e2e: node v0.0.10-alphanet-740-gea7e7fa+receive-rules-tamper, fast constants: false
+=== RUN   TestContractReceiveRules
+    receiverules_test.go:124: tampered momentum at height 21 broadcast by znnd-devnet-pillar2 carries poisoned receive 392a15bc2ce523fcf6acb6c6d2b3b983962fc9ee1a5855996c4ed4a870734a75
+    receiverules_test.go:151: znnd-devnet-pillar: refusal: t=2026-12-02T12:25:30+0000 lvl=warn msg="momentum import failed" module=handler submodule=fetcher peer=b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9 momentum=21 hash="[166 66 16 132]" reason="side-chain momentum {a6421084735937fc95ffd7977296baafabee48c2f480248a2f03aa7f52b9a8c2 21} rejected: account-block base/total plasma must be zero"
+    receiverules_test.go:151: znnd-devnet-pillar3: refusal: t=2026-12-02T12:25:30+0000 lvl=warn msg="momentum import failed" module=handler submodule=fetcher peer=b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9 momentum=21 hash="[166 66 16 132]" reason="side-chain momentum {a6421084735937fc95ffd7977296baafabee48c2f480248a2f03aa7f52b9a8c2 21} rejected: account-block base/total plasma must be zero"
+    receiverules_test.go:151: znnd-devnet-rpc: refusal: t=2026-12-02T12:25:30+0000 lvl=warn msg="momentum import failed" module=handler submodule=fetcher peer=b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9 momentum=21 hash="[166 66 16 132]" reason="side-chain momentum {a6421084735937fc95ffd7977296baafabee48c2f480248a2f03aa7f52b9a8c2 21} rejected: account-block base/total plasma must be zero"
+    receiverules_test.go:151: znnd-devnet-observer: refusal: t=2026-12-02T12:25:30+0000 lvl=warn msg="momentum import failed" module=handler submodule=fetcher peer=b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9 momentum=21 hash="[166 66 16 132]" reason="side-chain momentum {a6421084735937fc95ffd7977296baafabee48c2f480248a2f03aa7f52b9a8c2 21} rejected: account-block base/total plasma must be zero"
+    receiverules_test.go:178: network converged to one chain 12s after the last injection (height 23)
+    receiverules_test.go:213: receive 392a15bc2ce523fcf6acb6c6d2b3b983962fc9ee1a5855996c4ed4a870734a75 committed clean (usedPlasma 0) on all nodes above the gate
+receive-rules gate arm: 4 import refusals with the plasma verdict, receive committed clean on every chain, ordinary activity unaffected; no peer quarantined
+--- PASS: TestContractReceiveRules (240.25s)
+PASS
+ok  	github.com/zenon-network/go-zenon/test/e2e	288.384s

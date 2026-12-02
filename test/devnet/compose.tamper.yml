@@ -1,0 +1,26 @@
+# Overlay for docker-compose.yml: pass the lab env vars of the
+# contract-receive-rules case (test/devnet/tamper/) through to the nodes.
+# All three pillars get the tamper arming height: whichever of them
+# broadcasts the first receive-bearing momentum at or past the height
+# poisons that broadcast (once per process). Every node gets the gate
+# height when set. Empty values are ignored by the overlay code (unset =
+# stock behavior). Used by test/devnet/receiverules-run.sh via COMPOSE_EXTRA.
+services:
+  pillar:
+    environment:
+      ZNN_RENEWAL_GATE_HEIGHT: ${ZNN_RENEWAL_GATE_HEIGHT:-}
+      ZNN_TAMPER_RECEIVE_PLASMA: ${ZNN_TAMPER_RECEIVE_PLASMA:-}
+  pillar2:
+    environment:
+      ZNN_RENEWAL_GATE_HEIGHT: ${ZNN_RENEWAL_GATE_HEIGHT:-}
+      ZNN_TAMPER_RECEIVE_PLASMA: ${ZNN_TAMPER_RECEIVE_PLASMA:-}
+  pillar3:
+    environment:
+      ZNN_RENEWAL_GATE_HEIGHT: ${ZNN_RENEWAL_GATE_HEIGHT:-}
+      ZNN_TAMPER_RECEIVE_PLASMA: ${ZNN_TAMPER_RECEIVE_PLASMA:-}
+  rpc:
+    environment:
+      ZNN_RENEWAL_GATE_HEIGHT: ${ZNN_RENEWAL_GATE_HEIGHT:-}
+  observer:
+    environment:
+      ZNN_RENEWAL_GATE_HEIGHT: ${ZNN_RENEWAL_GATE_HEIGHT:-}
