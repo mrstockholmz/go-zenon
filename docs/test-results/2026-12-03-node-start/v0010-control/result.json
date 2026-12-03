@@ -1,0 +1,46 @@
+{
+  "summary": {
+    "ts": "2026-12-03T12:01:25Z",
+    "image": "go-zenon-devnet:v0.0.10",
+    "case": "all",
+    "ok": true,
+    "arms": {
+      "v0010-compat": true,
+      "v0010-wrongpass": true,
+      "v0010-nonce": true,
+      "v0010-baseaddress": true
+    }
+  },
+  "arms": [
+    {
+      "ts": "2026-12-03T12:01:17Z",
+      "arm": "v0010-compat",
+      "ok": true,
+      "rpc": true,
+      "running": true
+    },
+    {
+      "ts": "2026-12-03T12:01:20Z",
+      "arm": "v0010-wrongpass",
+      "ok": true,
+      "exitCode": 1,
+      "lastline": "the key store could not be decrypted with the provided password",
+      "panic": false
+    },
+    {
+      "ts": "2026-12-03T12:01:22Z",
+      "arm": "v0010-nonce",
+      "ok": true,
+      "exitCode": 2,
+      "lastline": "\tgithub.com/zenon-network/go-zenon/cmd/znnd/main.go:11 +0xf",
+      "panic": true
+    },
+    {
+      "ts": "2026-12-03T12:01:25Z",
+      "arm": "v0010-baseaddress",
+      "ok": true,
+      "rpc": true,
+      "running": true
+    }
+  ]
+}

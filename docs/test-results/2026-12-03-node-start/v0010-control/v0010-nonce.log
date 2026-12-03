@@ -1,0 +1,77 @@
+Starting znnd.
+current time is 2026-12-03 12:01:21
+version: v0.0.10
+git-commit-hash: 
+znnd will use at most 8 cpu-cores
+Using the following znnd config: {
+    "DataPath": "/root/.znn",
+    "WalletPath": "/root/.znn/wallet",
+    "GenesisFile": "/root/.znn/genesis.json",
+    "Name": "devnet-pillar",
+    "LogLevel": "info",
+    "Producer": {
+        "Address": "z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq",
+        "Index": 0,
+        "KeyFilePath": "z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq",
+        "Password": "devnet"
+    },
+    "RPC": {
+        "EnableHTTP": true,
+        "EnableWS": true,
+        "HTTPHost": "0.0.0.0",
+        "HTTPPort": 35997,
+        "WSHost": "0.0.0.0",
+        "WSPort": 35998,
+        "Endpoints": [],
+        "HTTPVirtualHosts": [
+            "*"
+        ],
+        "HTTPCors": [
+            "*"
+        ],
+        "WSOrigins": [
+            "*"
+        ]
+    },
+    "Net": {
+        "ListenHost": "0.0.0.0",
+        "ListenPort": 35995,
+        "MinPeers": 0,
+        "MinConnectedPeers": 3,
+        "MaxPeers": 60,
+        "MaxPendingPeers": 10,
+        "Seeders": [
+            "enode://b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9@172.30.0.12:35995",
+            "enode://0417e937b0b16f8b04abf7b32795de64ebb4395a35610cb105d5d40b861f0a77ece61a1262cba06bd0c37cd1a4888ff601f6ba6e22cbe629ecdb0ed9660209a8@172.30.0.13:35995"
+        ]
+    }
+}
+panic: crypto/cipher: incorrect nonce length given to GCM
+
+goroutine 1 [running]:
+crypto/internal/fips140/aes/gcm.(*GCM).Open(0x2000000004?, {0x0?, 0xc000737250?, 0x6?}, {0xc0007371ea?, 0xc000737230?, 0x10?}, {0xc0007ee0c0, 0x30, 0x30}, ...)
+	crypto/internal/fips140/aes/gcm/gcm.go:95 +0x3bd
+github.com/zenon-network/go-zenon/wallet.aesGCMDecrypt({0xc0009859f8?, 0xc000718500?, 0xc0000d9080?}, {0xc0007ee0c0, 0x30, 0x30}, {0xc0007371ea, 0x2, 0x2})
+	github.com/zenon-network/go-zenon/wallet/crypto.go:43 +0xf8
+github.com/zenon-network/go-zenon/wallet.(*KeyFile).Decrypt(0xc000373220, {0xc000718500?, 0xc000707a80?})
+	github.com/zenon-network/go-zenon/wallet/keyfile.go:82 +0x97
+github.com/zenon-network/go-zenon/wallet.(*Manager).Unlock(0xc00016a7e0, {0xc0006e5f50?, 0x30?}, {0xc000718500, 0x6})
+	github.com/zenon-network/go-zenon/wallet/manager.go:138 +0x65
+github.com/zenon-network/go-zenon/node.(*Config).parseProducer(0xc000202140, 0xc00016a7e0)
+	github.com/zenon-network/go-zenon/node/config.go:153 +0x1a5
+github.com/zenon-network/go-zenon/node.(*Config).makeZenonConfig(0xc000202140, 0xca6d9a?)
+	github.com/zenon-network/go-zenon/node/config.go:101 +0x1c
+github.com/zenon-network/go-zenon/node.NewNode(0xc000202140)
+	github.com/zenon-network/go-zenon/node/node.go:67 +0x325
+github.com/zenon-network/go-zenon/app.NewNodeManager(0xc00036a940)
+	github.com/zenon-network/go-zenon/app/manager.go:29 +0x2e
+github.com/zenon-network/go-zenon/app.action(0xc00036a940?)
+	github.com/zenon-network/go-zenon/app/cli.go:101 +0x45
+github.com/urfave/cli/v2.(*App).RunContext(0xc0000afa00, {0x10d1f18, 0x1633c40}, {0xc0000341f0, 0x1, 0x1})
+	github.com/urfave/cli/v2@v2.10.2/app.go:350 +0x96d
+github.com/urfave/cli/v2.(*App).Run(...)
+	github.com/urfave/cli/v2@v2.10.2/app.go:247
+github.com/zenon-network/go-zenon/app.Run()
+	github.com/zenon-network/go-zenon/app/cli.go:26 +0x45
+main.main()
+	github.com/zenon-network/go-zenon/cmd/znnd/main.go:11 +0xf

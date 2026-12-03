@@ -1,6 +1,6 @@
 {
   "summary": {
-    "ts": "2026-12-03T11:49:22Z",
+    "ts": "2026-12-03T12:02:03Z",
     "image": "go-zenon-devnet:o5",
     "case": "all",
     "ok": true,
@@ -19,49 +19,54 @@
   },
   "arms": [
     {
-      "ts": "2026-12-03T11:49:00Z",
+      "ts": "2026-12-03T12:01:41Z",
       "arm": "compat",
       "ok": true,
       "rpc": true,
       "running": true
     },
     {
-      "ts": "2026-12-03T11:49:02Z",
+      "ts": "2026-12-03T12:01:44Z",
       "arm": "wrongpass",
       "ok": true,
       "exitCode": 1,
-      "lastline": "the key store could not be decrypted with the provided password"
+      "lastline": "the key store could not be decrypted with the provided password",
+      "panic": false
     },
     {
-      "ts": "2026-12-03T11:49:05Z",
+      "ts": "2026-12-03T12:01:46Z",
       "arm": "nonce",
       "ok": true,
       "exitCode": 1,
-      "lastline": "the provided key store could not be found in the data directory"
+      "lastline": "the provided key store could not be found in the data directory",
+      "panic": false
     },
     {
-      "ts": "2026-12-03T11:49:07Z",
+      "ts": "2026-12-03T12:01:48Z",
       "arm": "baseaddress",
       "ok": true,
       "exitCode": 1,
-      "lastline": "unable to open KeyFile. Its base address does not match its key"
+      "lastline": "unable to open KeyFile. Its base address does not match its key",
+      "panic": false
     },
     {
-      "ts": "2026-12-03T11:49:09Z",
+      "ts": "2026-12-03T12:01:51Z",
       "arm": "truncated",
       "ok": true,
       "exitCode": 1,
-      "lastline": "the provided key store could not be found in the data directory"
+      "lastline": "the provided key store could not be found in the data directory",
+      "panic": false
     },
     {
-      "ts": "2026-12-03T11:49:12Z",
+      "ts": "2026-12-03T12:01:53Z",
       "arm": "version",
       "ok": true,
       "exitCode": 1,
-      "lastline": "the provided key store could not be found in the data directory"
+      "lastline": "the provided key store could not be found in the data directory",
+      "panic": false
     },
     {
-      "ts": "2026-12-03T11:49:14Z",
+      "ts": "2026-12-03T12:01:55Z",
       "arm": "o8-first",
       "ok": true,
       "rpc": true,
@@ -69,21 +74,21 @@
       "logneedle": true
     },
     {
-      "ts": "2026-12-03T11:49:17Z",
+      "ts": "2026-12-03T12:01:58Z",
       "arm": "o8-same",
       "ok": true,
       "rpc": true,
       "running": true
     },
     {
-      "ts": "2026-12-03T11:49:19Z",
+      "ts": "2026-12-03T12:02:00Z",
       "arm": "o8-different",
       "ok": true,
       "exitCode": 1,
       "lastline": "failed to start node: database was initialized with z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq but the genesis config has z1qqvwzz2xq7q5gwk6uhcddgrpxlfcyzc8rsu82s. Restore SporkAddress z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq in the genesis config, or remove the database manually to start a new chain: the genesis spork address differs from the one this database was initialized with"
     },
     {
-      "ts": "2026-12-03T11:49:22Z",
+      "ts": "2026-12-03T12:02:03Z",
       "arm": "o8-fresh-other",
       "ok": true,
       "rpc": true,

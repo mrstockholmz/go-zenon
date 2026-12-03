@@ -15,9 +15,20 @@ arm (`test/devnet/node-start-check.py`) can prove that `dev` opens a key
 file whose bytes were produced by the old writer, without needing a v0.0.10
 toolchain at run time.
 
+**The `Path` field is load-bearing.** v0.0.10's `ReadKeyFile` sets
+`KeyFile.Path` *before* `json.Unmarshal`, so the serialized value clobbers
+the scanned path, and the wallet manager registers key files by that path
+(`m.encrypted[keyFile.Path]`). The fixture therefore carries
+`/root/.znn/wallet/z1qq9n7f…`, exactly what a real v0.0.10 write inside the
+devnet container produces; with an empty `Path` the v0.0.10 node reports
+the key store as not found (the first control run failed on exactly this).
+`dev` (#186) sets `Path` after the unmarshal — the scanned path always
+wins — so the same file works on both versions.
+
 Regenerate (only to re-prove provenance):
 
     git worktree add --detach /tmp/v0010 c3e0e88
     # scratch main: build wallet.KeyStore from the dev mnemonic,
-    # ks.Encrypt("devnet"), json.MarshalIndent — see the O-5 design note
+    # ks.Encrypt("devnet"), set kf.Path to the in-container wallet path,
+    # json.MarshalIndent — see the O-5 design note
     cd /tmp/v0010 && go run <scratch>.go keyfile-v0.0.10.json

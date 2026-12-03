@@ -1,5 +1,5 @@
 Starting znnd.
-current time is 2026-12-03 11:48:58
+current time is 2026-12-03 12:01:39
 version: v0.0.10-alphanet-744-g5a6d3d4
 git-commit-hash: 5a6d3d4fdbd91ab3d0e1a976e560141855ecc9bc
 znnd will use at most 8 cpu-cores
@@ -61,7 +61,6 @@ Using the following znnd config: {
 }
 Loaded a valid genesis config from path '/root/.znn/genesis.json'
 Initialized NoM. Height: 1, Hash: 34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d
-Producing momentum ...
 znnd successfully started
 *** Node status ***
 * Producer address detected: z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq
@@ -70,4 +69,3 @@ znnd successfully started
 * WARNING: HTTP-RPC answers any Host header, so a page that rebinds a DNS name to this address is same-origin with it (vhosts *)
 * WARNING: WS-RPC listens on a non-loopback address and is reachable from other hosts (endpoint [::]:35998)
 * WARNING: WS-RPC accepts any browser origin (origins *)
-Producing momentum ...

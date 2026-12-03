@@ -5,10 +5,12 @@ Driver: `test/devnet/node-start-check.py` (single containers from
 test-only commits; binary commit-verified at build). No devnet network, no
 p2p ports; host ports 38021/38022. Fixture:
 `test/devnet/node-start/keyfile-v0.0.10.json` (written by the v0.0.10
-wallet code at `c3e0e88`; see the README there). Two full passes: `run1/`,
-`run2/` — every arm PASS in both (`result.json` per run; `<arm>.log` =
-container stdout/stderr, `<arm>.zenon.log` = the node's file log via
-`docker exec`, empty for arms whose container had already exited).
+wallet code at `c3e0e88`; see the README there — its `Path` field is
+load-bearing). Two full passes on the dev image: `run1/`, `run2/` — every
+arm PASS in both; plus `v0010-control/`, the same crafted key files under
+the `go-zenon-devnet:v0.0.10` image (4/4 PASS). `result.json` per run;
+`<arm>.log` = container stdout/stderr, `<arm>.zenon.log` = the node's file
+log via `docker exec`, empty for arms whose container had already exited.
 
 ## O-5 — key files (#186, #207, #258)
 
@@ -42,6 +44,28 @@ Coverage recorded (`E6:O-5`): `wallet.ErrKeyFileAddressMismatch`,
 The swallowed `ErrKeyFileInvalid*` rows are deliberately **not** recorded:
 no live path reaches them.
 
+## v0.0.10 discrimination control (`v0010-control/`)
+
+The same crafted key files under the official v0.0.10 binary
+(`go-zenon-devnet:v0.0.10`, `--profile v0010`) — proves the dev arms
+discriminate old behaviour from new rather than rubber-stamping any file:
+
+| arm | v0.0.10 | dev (above) |
+|---|---|---|
+| v0010-compat (valid fixture) | **runs**, RPC up | runs |
+| v0010-wrongpass | exit 1, same `…decrypted with the provided password` | same |
+| v0010-nonce (2 bytes) | **exit 2, process panic**: `panic: crypto/cipher: incorrect nonce length given to GCM` (gcm.go:95 — no nonce-length check) | clean exit 1, not-found line |
+| v0010-baseaddress (lying baseAddress) | **accepted — node starts**, producer list shows the derived z1qq9n7f…, the claimed z1qqvwzz… is silently ignored | exit 1, `base address does not match its key` |
+
+The two malformed files that dev refuses cleanly either crash v0.0.10
+(nonce) or are silently accepted (baseAddress) — the dev checks from
+#186/#258 are real behaviour changes, not refactors. Fixture note: the
+first control attempt failed on all four arms with the not-found line
+because the fixture then had `"Path": ""` — v0.0.10 registers key files by
+the serialized path (see `test/devnet/node-start/README.md`). The fixture
+was fixed to carry the in-container path and all runs above were
+(reg)enerated from it.
+
 ## O-8 — spork-address binding (#286)
 
 | start | result |
@@ -67,3 +91,7 @@ invisible to the inventory the same way.
 
     IMAGE=go-zenon-devnet:o5 test/devnet/build-image.sh   # or any dev image
     python3 test/devnet/node-start-check.py --case all --out <evidence-dir>
+    # v0.0.10 discrimination control:
+    test/devnet/build-image-v0010.sh <official znnd> <sha256>
+    O5_IMAGE=go-zenon-devnet:v0.0.10 python3 test/devnet/node-start-check.py \
+        --profile v0010 --out <evidence-dir>

@@ -1,100 +1,100 @@
-t=2026-12-03T11:49:51+0000 lvl=info msg="using znnd config" module=zenon config="{DataPath:/root/.znn WalletPath:/root/.znn/wallet GenesisFile:/root/.znn/genesis.json Name:devnet-rpc LogLevel:info Producer:<nil> RPC:{EnableHTTP:true EnableWS:true HTTPHost:0.0.0.0 HTTPPort:35997 WSHost:0.0.0.0 WSPort:35998 Endpoints:[] HTTPVirtualHosts:[*] HTTPCors:[*] WSOrigins:[*] MaxSubscriptionsPerConn:64 MaxSubscriptions:4096 MaxWSConnectionsPerIP:0 MaxConcurrentHTTPRequests:256 MaxHTTPConnections:1024 MaxWSConnections:1024} Net:{ListenHost:0.0.0.0 ListenPort:35995 P2PBackend: MinPeers:1 MinConnectedPeers:3 MaxPeers:60 MaxPendingPeers:10 Seeders:[enode://c0e8b1c4cffe16c4aa8d394655fd11a0548cab01281d2838c868cd3a12284717d1e66b410bde0d8aa76cb149fdb4dc252e932f4f92394d651e425628e8761971@172.30.0.10:35995 enode://b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9@172.30.0.12:35995 enode://0417e937b0b16f8b04abf7b32795de64ebb4395a35610cb105d5d40b861f0a77ece61a1262cba06bd0c37cd1a4888ff601f6ba6e22cbe629ecdb0ed9660209a8@172.30.0.13:35995 enode://2ac132862baaa3db330bc21181069c496c7f52fa4d87d38ba6968236b04f1ef5c3a9249cc2834a1f5c470bf66addef8fde9e844563a3b6a9c4cacbee2902b063@172.30.0.14:35995] BootstrapPeers:[/ip4/172.30.0.10/tcp/35995/p2p/16Uiu2HAmRe2RazMPxYEV1A8Vs7LbVfNVMqBdiw7zgSkBLB3E2vQv /ip4/172.30.0.12/tcp/35995/p2p/16Uiu2HAmQroSuHiJbVYRSvdU3HCTGuSsy1a3s4Jzx6LMaTVRiyyW /ip4/172.30.0.13/tcp/35995/p2p/16Uiu2HAkuhekuWvepiEkfZmsGYmXhsfFmdAbgPKLF3KTPApRGqKk] NATPortMap:false PeerstoreDir:<nil>}}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="preparing node ... " module=node
-t=2026-12-03T11:49:51+0000 lvl=info msg="successfully ensured DataPath exists" module=node data-path=/root/.znn
-t=2026-12-03T11:49:51+0000 lvl=info msg="successfully locked dataDir" module=node
-t=2026-12-03T11:49:51+0000 lvl=info msg="successfully ensured WalletDir exists" module=wallet wallet-dir-path=/root/.znn/wallet
-t=2026-12-03T11:49:51+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxpyllarxxxxxxxxxxxxxxxsy3fmg HashHeight:{Hash:8692b061f6e9594e335c91f7a9a695e3b035759fdbf77cc40b6833c61f761ea7 Height:1}}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxt0kenxxxxxxxxxxxxxxxxh9amk0 HashHeight:{Hash:6fa7f1200963cdd71fb01c6be76502c570e1bc9138fbd40a751aa7bc69c45112 Height:1}}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxplasmaxxxxxxxxxxxxxxxxsctrp HashHeight:{Hash:8d169f980c0813704f7648d9c4d1f04b6c1175193d718a781a8a425eac94e69a Height:1}}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxswapxxxxxxxxxxxxxxxxxxl4yww HashHeight:{Hash:2666c1fd209cb2679bffdf17ac46397f176c181ba32ee9a5b7f9b4af44727be4 Height:1}}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxsp0rkxxxxxxxxxxxxxxxx956u48 HashHeight:{Hash:d5b4f0f102eb057ba10b6bd493cc6b01e84d39c69bd094160d2e4cd95b8dccc8 Height:1}}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxaccelerat0rxxxxxxxxxxp4tk22 HashHeight:{Hash:ff531261170b94ea05da77e2caef1eda27efda95b942d8cbff6b560d717a82cd Height:1}}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qq6eg8n43g032hanpsfp02qcdmv7zfj3y2lt5d HashHeight:{Hash:4e2f86b83ef5b12a76ee58234dc401b1c95e8a3e5ca67ec88f334604a12ed5d4 Height:1}}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qp3yph55qgresyytz83anynr2f4z39x2z3ej3e HashHeight:{Hash:dc4b249cd9fb18331f66e568262329bf1d10d5de11c788cfcd50a884f89c27af Height:1}}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qpeet8dcjg0m6x6m3tg437wnc42aa2nez2fzth HashHeight:{Hash:55252cc96981eb2f7ebc865adcd5b3a584817effd1043622544ffc722689eb02 Height:1}}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qqcam4ycu0ta8333hx38r5j2z3ry9jjfxkc7t5 HashHeight:{Hash:e8ef552e5fb4e7a6ca150cb7b75ac9b562342cea0203403f2f018b70f56ac014 Height:1}}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="loaded a valid genesis config" module=node
-t=2026-12-03T11:49:51+0000 lvl=info msg="starting znnd" module=zenon
-t=2026-12-03T11:49:51+0000 lvl=info msg="initializing ..." module=chain
-t=2026-12-03T11:49:51+0000 lvl=info msg="starting chain module with db" module=chain location=/root/.znn/nom frontier-identifier="{Hash:0000000000000000000000000000000000000000000000000000000000000000 Height:0}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="did not find any blocks. Inserting genesis block" module=chain
-t=2026-12-03T11:49:51+0000 lvl=info msg="inserting new momentum" module=chain submodule=momentum-pool identifier="{Hash:34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d Height:1}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="binding chain database to genesis spork address" module=chain spork-address=z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq
-t=2026-12-03T11:49:51+0000 lvl=info msg="inserting new momentum to chain cache" module=chain submodule=chain-cache identifier="{Hash:34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d Height:1}"
-t=2026-12-03T11:49:51+0000 lvl=info msg="initialized nom" module=chain identifier="{Hash:34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d Height:1}"
-t=2026-12-03T11:49:51+0000 lvl=info msg=initialized module=chain
-t=2026-12-03T11:49:51+0000 lvl=info msg=init module=rpc module=subscribe_api
-t=2026-12-03T11:49:51+0000 lvl=info msg="finish init" module=rpc module=subscribe_api
-t=2026-12-03T11:49:51+0000 lvl=info msg="initializing ..." module=pillar submodule=manager
-t=2026-12-03T11:49:51+0000 lvl=info msg=initialized module=pillar submodule=manager
-t=2026-12-03T11:49:51+0000 lvl=info msg="starting ..." module=chain
-t=2026-12-03T11:49:51+0000 lvl=info msg=started module=chain
-t=2026-12-03T11:49:51+0000 lvl=info msg="starting ..." module=consensus
-t=2026-12-03T11:49:51+0000 lvl=info msg=started module=consensus
-t=2026-12-03T11:49:51+0000 lvl=info msg=start module=rpc module=subscribe_api
-t=2026-12-03T11:49:51+0000 lvl=info msg="finish start" module=rpc module=subscribe_api
-t=2026-12-03T11:49:51+0000 lvl=info msg="starting ..." module=pillar submodule=manager
-t=2026-12-03T11:49:51+0000 lvl=info msg="start contract worker" module=pillar submodule=worker
-t=2026-12-03T11:49:51+0000 lvl=info msg=started module=pillar submodule=manager
-t=2026-12-03T11:49:51+0000 lvl=info msg="start event loop" module=rpc module=subscribe_api module=worker
-t=2026-12-03T11:49:51+0000 lvl=info msg="libp2p spork not active; starting legacy (devp2p/RLPX) backend" module=p2p
-t=2026-12-03T11:49:51+0000 lvl=info msg="Starting Server" module=p2p
-t=2026-12-03T11:49:51+0000 lvl=info msg="computed producers" module=consensus submodule=election-manager proof-hash=34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d proof-height=1 delegations="[dev1@0 dev2@0 dev3@0]" producers="[z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e]"
-t=2026-12-03T11:49:51+0000 lvl=info msg="do not process current event" module=pillar submodule=manager event="{StartTime:2026-12-03 11:49:50 +0000 UTC EndTime:2026-12-03 11:50:00 +0000 UTC Producer:z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e Name:dev3}" reason="sync is not done"
-t=2026-12-03T11:49:51+0000 lvl=info msg="Listening, enode://f6614cfa38867cf1adeb9916b426bb4a3db2ea9ddbc97544c7e5de254303c9552a243e965203385a0087fcd4bb16502b0a77f1c85de90323508242f45a23cc97@[::]:35995" module=p2p
-t=2026-12-03T11:49:51+0000 lvl=info msg="Listening on" module=p2p address=[::]:35995
-t=2026-12-03T11:49:51+0000 lvl=info msg="HTTP server started" module=node submodule=http-server endpoint=[::]:35997 prefix= maxrequests=256 maxconns=1024 cors=* vhosts=*
-t=2026-12-03T11:49:51+0000 lvl=info msg="WebSocket enabled" module=node submodule=http-server url=ws://[::]:35998 maxconns=1024
-t=2026-12-03T11:49:51+0000 lvl=warn msg="HTTP-RPC listens on a non-loopback address and is reachable from other hosts" module=node endpoint=[::]:35997
-t=2026-12-03T11:49:51+0000 lvl=warn msg="HTTP-RPC accepts any browser origin" module=node cors=*
-t=2026-12-03T11:49:51+0000 lvl=warn msg="HTTP-RPC answers any Host header, so a page that rebinds a DNS name to this address is same-origin with it" module=node vhosts=*
-t=2026-12-03T11:49:51+0000 lvl=warn msg="WS-RPC listens on a non-loopback address and is reachable from other hosts" module=node endpoint=[::]:35998
-t=2026-12-03T11:49:51+0000 lvl=warn msg="WS-RPC accepts any browser origin" module=node origins=*
-t=2026-12-03T11:49:54+0000 lvl=info msg="using znnd config" module=zenon config="{DataPath:/root/.znn WalletPath:/root/.znn/wallet GenesisFile:/root/.znn/genesis.json Name:devnet-rpc LogLevel:info Producer:<nil> RPC:{EnableHTTP:true EnableWS:true HTTPHost:0.0.0.0 HTTPPort:35997 WSHost:0.0.0.0 WSPort:35998 Endpoints:[] HTTPVirtualHosts:[*] HTTPCors:[*] WSOrigins:[*] MaxSubscriptionsPerConn:64 MaxSubscriptions:4096 MaxWSConnectionsPerIP:0 MaxConcurrentHTTPRequests:256 MaxHTTPConnections:1024 MaxWSConnections:1024} Net:{ListenHost:0.0.0.0 ListenPort:35995 P2PBackend: MinPeers:1 MinConnectedPeers:3 MaxPeers:60 MaxPendingPeers:10 Seeders:[enode://c0e8b1c4cffe16c4aa8d394655fd11a0548cab01281d2838c868cd3a12284717d1e66b410bde0d8aa76cb149fdb4dc252e932f4f92394d651e425628e8761971@172.30.0.10:35995 enode://b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9@172.30.0.12:35995 enode://0417e937b0b16f8b04abf7b32795de64ebb4395a35610cb105d5d40b861f0a77ece61a1262cba06bd0c37cd1a4888ff601f6ba6e22cbe629ecdb0ed9660209a8@172.30.0.13:35995 enode://2ac132862baaa3db330bc21181069c496c7f52fa4d87d38ba6968236b04f1ef5c3a9249cc2834a1f5c470bf66addef8fde9e844563a3b6a9c4cacbee2902b063@172.30.0.14:35995] BootstrapPeers:[/ip4/172.30.0.10/tcp/35995/p2p/16Uiu2HAmRe2RazMPxYEV1A8Vs7LbVfNVMqBdiw7zgSkBLB3E2vQv /ip4/172.30.0.12/tcp/35995/p2p/16Uiu2HAmQroSuHiJbVYRSvdU3HCTGuSsy1a3s4Jzx6LMaTVRiyyW /ip4/172.30.0.13/tcp/35995/p2p/16Uiu2HAkuhekuWvepiEkfZmsGYmXhsfFmdAbgPKLF3KTPApRGqKk] NATPortMap:false PeerstoreDir:<nil>}}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="preparing node ... " module=node
-t=2026-12-03T11:49:54+0000 lvl=info msg="successfully ensured DataPath exists" module=node data-path=/root/.znn
-t=2026-12-03T11:49:54+0000 lvl=info msg="successfully locked dataDir" module=node
-t=2026-12-03T11:49:54+0000 lvl=info msg="successfully ensured WalletDir exists" module=wallet wallet-dir-path=/root/.znn/wallet
-t=2026-12-03T11:49:54+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxpyllarxxxxxxxxxxxxxxxsy3fmg HashHeight:{Hash:8692b061f6e9594e335c91f7a9a695e3b035759fdbf77cc40b6833c61f761ea7 Height:1}}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxt0kenxxxxxxxxxxxxxxxxh9amk0 HashHeight:{Hash:6fa7f1200963cdd71fb01c6be76502c570e1bc9138fbd40a751aa7bc69c45112 Height:1}}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxplasmaxxxxxxxxxxxxxxxxsctrp HashHeight:{Hash:8d169f980c0813704f7648d9c4d1f04b6c1175193d718a781a8a425eac94e69a Height:1}}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxswapxxxxxxxxxxxxxxxxxxl4yww HashHeight:{Hash:2666c1fd209cb2679bffdf17ac46397f176c181ba32ee9a5b7f9b4af44727be4 Height:1}}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxsp0rkxxxxxxxxxxxxxxxx956u48 HashHeight:{Hash:d5b4f0f102eb057ba10b6bd493cc6b01e84d39c69bd094160d2e4cd95b8dccc8 Height:1}}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxaccelerat0rxxxxxxxxxxp4tk22 HashHeight:{Hash:ff531261170b94ea05da77e2caef1eda27efda95b942d8cbff6b560d717a82cd Height:1}}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qq6eg8n43g032hanpsfp02qcdmv7zfj3y2lt5d HashHeight:{Hash:4e2f86b83ef5b12a76ee58234dc401b1c95e8a3e5ca67ec88f334604a12ed5d4 Height:1}}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qp3yph55qgresyytz83anynr2f4z39x2z3ej3e HashHeight:{Hash:dc4b249cd9fb18331f66e568262329bf1d10d5de11c788cfcd50a884f89c27af Height:1}}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qpeet8dcjg0m6x6m3tg437wnc42aa2nez2fzth HashHeight:{Hash:55252cc96981eb2f7ebc865adcd5b3a584817effd1043622544ffc722689eb02 Height:1}}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qqcam4ycu0ta8333hx38r5j2z3ry9jjfxkc7t5 HashHeight:{Hash:e8ef552e5fb4e7a6ca150cb7b75ac9b562342cea0203403f2f018b70f56ac014 Height:1}}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="loaded a valid genesis config" module=node
-t=2026-12-03T11:49:54+0000 lvl=info msg="starting znnd" module=zenon
-t=2026-12-03T11:49:54+0000 lvl=info msg="initializing ..." module=chain
-t=2026-12-03T11:49:54+0000 lvl=info msg="starting chain module with db" module=chain location=/root/.znn/nom frontier-identifier="{Hash:34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d Height:1}"
-t=2026-12-03T11:49:54+0000 lvl=info msg="found momentums in DB. genesis-hash matches" module=chain
-t=2026-12-03T11:49:54+0000 lvl=info msg="initialized nom" module=chain identifier="{Hash:34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d Height:1}"
-t=2026-12-03T11:49:54+0000 lvl=info msg=initialized module=chain
-t=2026-12-03T11:49:54+0000 lvl=info msg=init module=rpc module=subscribe_api
-t=2026-12-03T11:49:54+0000 lvl=info msg="finish init" module=rpc module=subscribe_api
-t=2026-12-03T11:49:54+0000 lvl=info msg="initializing ..." module=pillar submodule=manager
-t=2026-12-03T11:49:54+0000 lvl=info msg=initialized module=pillar submodule=manager
-t=2026-12-03T11:49:54+0000 lvl=info msg="starting ..." module=chain
-t=2026-12-03T11:49:54+0000 lvl=info msg=started module=chain
-t=2026-12-03T11:49:54+0000 lvl=info msg="starting ..." module=consensus
-t=2026-12-03T11:49:54+0000 lvl=info msg=started module=consensus
-t=2026-12-03T11:49:54+0000 lvl=info msg=start module=rpc module=subscribe_api
-t=2026-12-03T11:49:54+0000 lvl=info msg="finish start" module=rpc module=subscribe_api
-t=2026-12-03T11:49:54+0000 lvl=info msg="starting ..." module=pillar submodule=manager
-t=2026-12-03T11:49:54+0000 lvl=info msg="start contract worker" module=pillar submodule=worker
-t=2026-12-03T11:49:54+0000 lvl=info msg=started module=pillar submodule=manager
-t=2026-12-03T11:49:54+0000 lvl=info msg="start event loop" module=rpc module=subscribe_api module=worker
-t=2026-12-03T11:49:54+0000 lvl=info msg="libp2p spork not active; starting legacy (devp2p/RLPX) backend" module=p2p
-t=2026-12-03T11:49:54+0000 lvl=info msg="Starting Server" module=p2p
-t=2026-12-03T11:49:54+0000 lvl=info msg="do not process current event" module=pillar submodule=manager event="{StartTime:2026-12-03 11:49:50 +0000 UTC EndTime:2026-12-03 11:50:00 +0000 UTC Producer:z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e Name:dev3}" reason="sync is not done"
-t=2026-12-03T11:49:54+0000 lvl=info msg="Listening, enode://f6614cfa38867cf1adeb9916b426bb4a3db2ea9ddbc97544c7e5de254303c9552a243e965203385a0087fcd4bb16502b0a77f1c85de90323508242f45a23cc97@[::]:35995" module=p2p
-t=2026-12-03T11:49:54+0000 lvl=info msg="Listening on" module=p2p address=[::]:35995
-t=2026-12-03T11:49:54+0000 lvl=info msg="HTTP server started" module=node submodule=http-server endpoint=[::]:35997 prefix= maxrequests=256 maxconns=1024 cors=* vhosts=*
-t=2026-12-03T11:49:54+0000 lvl=info msg="WebSocket enabled" module=node submodule=http-server url=ws://[::]:35998 maxconns=1024
-t=2026-12-03T11:49:54+0000 lvl=warn msg="HTTP-RPC listens on a non-loopback address and is reachable from other hosts" module=node endpoint=[::]:35997
-t=2026-12-03T11:49:54+0000 lvl=warn msg="HTTP-RPC accepts any browser origin" module=node cors=*
-t=2026-12-03T11:49:54+0000 lvl=warn msg="HTTP-RPC answers any Host header, so a page that rebinds a DNS name to this address is same-origin with it" module=node vhosts=*
-t=2026-12-03T11:49:54+0000 lvl=warn msg="WS-RPC listens on a non-loopback address and is reachable from other hosts" module=node endpoint=[::]:35998
-t=2026-12-03T11:49:54+0000 lvl=warn msg="WS-RPC accepts any browser origin" module=node origins=*
+t=2026-12-03T12:02:21+0000 lvl=info msg="using znnd config" module=zenon config="{DataPath:/root/.znn WalletPath:/root/.znn/wallet GenesisFile:/root/.znn/genesis.json Name:devnet-rpc LogLevel:info Producer:<nil> RPC:{EnableHTTP:true EnableWS:true HTTPHost:0.0.0.0 HTTPPort:35997 WSHost:0.0.0.0 WSPort:35998 Endpoints:[] HTTPVirtualHosts:[*] HTTPCors:[*] WSOrigins:[*] MaxSubscriptionsPerConn:64 MaxSubscriptions:4096 MaxWSConnectionsPerIP:0 MaxConcurrentHTTPRequests:256 MaxHTTPConnections:1024 MaxWSConnections:1024} Net:{ListenHost:0.0.0.0 ListenPort:35995 P2PBackend: MinPeers:1 MinConnectedPeers:3 MaxPeers:60 MaxPendingPeers:10 Seeders:[enode://c0e8b1c4cffe16c4aa8d394655fd11a0548cab01281d2838c868cd3a12284717d1e66b410bde0d8aa76cb149fdb4dc252e932f4f92394d651e425628e8761971@172.30.0.10:35995 enode://b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9@172.30.0.12:35995 enode://0417e937b0b16f8b04abf7b32795de64ebb4395a35610cb105d5d40b861f0a77ece61a1262cba06bd0c37cd1a4888ff601f6ba6e22cbe629ecdb0ed9660209a8@172.30.0.13:35995 enode://2ac132862baaa3db330bc21181069c496c7f52fa4d87d38ba6968236b04f1ef5c3a9249cc2834a1f5c470bf66addef8fde9e844563a3b6a9c4cacbee2902b063@172.30.0.14:35995] BootstrapPeers:[/ip4/172.30.0.10/tcp/35995/p2p/16Uiu2HAmRe2RazMPxYEV1A8Vs7LbVfNVMqBdiw7zgSkBLB3E2vQv /ip4/172.30.0.12/tcp/35995/p2p/16Uiu2HAmQroSuHiJbVYRSvdU3HCTGuSsy1a3s4Jzx6LMaTVRiyyW /ip4/172.30.0.13/tcp/35995/p2p/16Uiu2HAkuhekuWvepiEkfZmsGYmXhsfFmdAbgPKLF3KTPApRGqKk] NATPortMap:false PeerstoreDir:<nil>}}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="preparing node ... " module=node
+t=2026-12-03T12:02:21+0000 lvl=info msg="successfully ensured DataPath exists" module=node data-path=/root/.znn
+t=2026-12-03T12:02:21+0000 lvl=info msg="successfully locked dataDir" module=node
+t=2026-12-03T12:02:21+0000 lvl=info msg="successfully ensured WalletDir exists" module=wallet wallet-dir-path=/root/.znn/wallet
+t=2026-12-03T12:02:21+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxpyllarxxxxxxxxxxxxxxxsy3fmg HashHeight:{Hash:8692b061f6e9594e335c91f7a9a695e3b035759fdbf77cc40b6833c61f761ea7 Height:1}}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxt0kenxxxxxxxxxxxxxxxxh9amk0 HashHeight:{Hash:6fa7f1200963cdd71fb01c6be76502c570e1bc9138fbd40a751aa7bc69c45112 Height:1}}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxplasmaxxxxxxxxxxxxxxxxsctrp HashHeight:{Hash:8d169f980c0813704f7648d9c4d1f04b6c1175193d718a781a8a425eac94e69a Height:1}}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxswapxxxxxxxxxxxxxxxxxxl4yww HashHeight:{Hash:2666c1fd209cb2679bffdf17ac46397f176c181ba32ee9a5b7f9b4af44727be4 Height:1}}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxsp0rkxxxxxxxxxxxxxxxx956u48 HashHeight:{Hash:d5b4f0f102eb057ba10b6bd493cc6b01e84d39c69bd094160d2e4cd95b8dccc8 Height:1}}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxaccelerat0rxxxxxxxxxxp4tk22 HashHeight:{Hash:ff531261170b94ea05da77e2caef1eda27efda95b942d8cbff6b560d717a82cd Height:1}}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qq6eg8n43g032hanpsfp02qcdmv7zfj3y2lt5d HashHeight:{Hash:4e2f86b83ef5b12a76ee58234dc401b1c95e8a3e5ca67ec88f334604a12ed5d4 Height:1}}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qp3yph55qgresyytz83anynr2f4z39x2z3ej3e HashHeight:{Hash:dc4b249cd9fb18331f66e568262329bf1d10d5de11c788cfcd50a884f89c27af Height:1}}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qpeet8dcjg0m6x6m3tg437wnc42aa2nez2fzth HashHeight:{Hash:55252cc96981eb2f7ebc865adcd5b3a584817effd1043622544ffc722689eb02 Height:1}}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qqcam4ycu0ta8333hx38r5j2z3ry9jjfxkc7t5 HashHeight:{Hash:e8ef552e5fb4e7a6ca150cb7b75ac9b562342cea0203403f2f018b70f56ac014 Height:1}}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="loaded a valid genesis config" module=node
+t=2026-12-03T12:02:21+0000 lvl=info msg="starting znnd" module=zenon
+t=2026-12-03T12:02:21+0000 lvl=info msg="initializing ..." module=chain
+t=2026-12-03T12:02:21+0000 lvl=info msg="starting chain module with db" module=chain location=/root/.znn/nom frontier-identifier="{Hash:0000000000000000000000000000000000000000000000000000000000000000 Height:0}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="did not find any blocks. Inserting genesis block" module=chain
+t=2026-12-03T12:02:21+0000 lvl=info msg="inserting new momentum" module=chain submodule=momentum-pool identifier="{Hash:34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d Height:1}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="binding chain database to genesis spork address" module=chain spork-address=z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq
+t=2026-12-03T12:02:21+0000 lvl=info msg="inserting new momentum to chain cache" module=chain submodule=chain-cache identifier="{Hash:34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d Height:1}"
+t=2026-12-03T12:02:21+0000 lvl=info msg="initialized nom" module=chain identifier="{Hash:34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d Height:1}"
+t=2026-12-03T12:02:21+0000 lvl=info msg=initialized module=chain
+t=2026-12-03T12:02:21+0000 lvl=info msg=init module=rpc module=subscribe_api
+t=2026-12-03T12:02:21+0000 lvl=info msg="finish init" module=rpc module=subscribe_api
+t=2026-12-03T12:02:21+0000 lvl=info msg="initializing ..." module=pillar submodule=manager
+t=2026-12-03T12:02:21+0000 lvl=info msg=initialized module=pillar submodule=manager
+t=2026-12-03T12:02:21+0000 lvl=info msg="starting ..." module=chain
+t=2026-12-03T12:02:21+0000 lvl=info msg=started module=chain
+t=2026-12-03T12:02:21+0000 lvl=info msg="starting ..." module=consensus
+t=2026-12-03T12:02:21+0000 lvl=info msg=started module=consensus
+t=2026-12-03T12:02:21+0000 lvl=info msg=start module=rpc module=subscribe_api
+t=2026-12-03T12:02:21+0000 lvl=info msg="finish start" module=rpc module=subscribe_api
+t=2026-12-03T12:02:21+0000 lvl=info msg="starting ..." module=pillar submodule=manager
+t=2026-12-03T12:02:21+0000 lvl=info msg="start contract worker" module=pillar submodule=worker
+t=2026-12-03T12:02:21+0000 lvl=info msg=started module=pillar submodule=manager
+t=2026-12-03T12:02:21+0000 lvl=info msg="start event loop" module=rpc module=subscribe_api module=worker
+t=2026-12-03T12:02:21+0000 lvl=info msg="libp2p spork not active; starting legacy (devp2p/RLPX) backend" module=p2p
+t=2026-12-03T12:02:21+0000 lvl=info msg="Starting Server" module=p2p
+t=2026-12-03T12:02:21+0000 lvl=info msg="computed producers" module=consensus submodule=election-manager proof-hash=34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d proof-height=1 delegations="[dev1@0 dev2@0 dev3@0]" producers="[z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e]"
+t=2026-12-03T12:02:21+0000 lvl=info msg="do not process current event" module=pillar submodule=manager event="{StartTime:2026-12-03 12:02:20 +0000 UTC EndTime:2026-12-03 12:02:30 +0000 UTC Producer:z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq Name:dev1}" reason="sync is not done"
+t=2026-12-03T12:02:21+0000 lvl=info msg="Listening, enode://43ac7a203fcb677edda3de4f16c95ba87f23cf34f445062456ea8935d3b53fe927e7b0a15cdcad72960779978c20a6110f54beb0f63152a0305537fe30aac65d@[::]:35995" module=p2p
+t=2026-12-03T12:02:21+0000 lvl=info msg="Listening on" module=p2p address=[::]:35995
+t=2026-12-03T12:02:21+0000 lvl=info msg="HTTP server started" module=node submodule=http-server endpoint=[::]:35997 prefix= maxrequests=256 maxconns=1024 cors=* vhosts=*
+t=2026-12-03T12:02:21+0000 lvl=info msg="WebSocket enabled" module=node submodule=http-server url=ws://[::]:35998 maxconns=1024
+t=2026-12-03T12:02:21+0000 lvl=warn msg="HTTP-RPC listens on a non-loopback address and is reachable from other hosts" module=node endpoint=[::]:35997
+t=2026-12-03T12:02:21+0000 lvl=warn msg="HTTP-RPC accepts any browser origin" module=node cors=*
+t=2026-12-03T12:02:21+0000 lvl=warn msg="HTTP-RPC answers any Host header, so a page that rebinds a DNS name to this address is same-origin with it" module=node vhosts=*
+t=2026-12-03T12:02:21+0000 lvl=warn msg="WS-RPC listens on a non-loopback address and is reachable from other hosts" module=node endpoint=[::]:35998
+t=2026-12-03T12:02:21+0000 lvl=warn msg="WS-RPC accepts any browser origin" module=node origins=*
+t=2026-12-03T12:02:23+0000 lvl=info msg="using znnd config" module=zenon config="{DataPath:/root/.znn WalletPath:/root/.znn/wallet GenesisFile:/root/.znn/genesis.json Name:devnet-rpc LogLevel:info Producer:<nil> RPC:{EnableHTTP:true EnableWS:true HTTPHost:0.0.0.0 HTTPPort:35997 WSHost:0.0.0.0 WSPort:35998 Endpoints:[] HTTPVirtualHosts:[*] HTTPCors:[*] WSOrigins:[*] MaxSubscriptionsPerConn:64 MaxSubscriptions:4096 MaxWSConnectionsPerIP:0 MaxConcurrentHTTPRequests:256 MaxHTTPConnections:1024 MaxWSConnections:1024} Net:{ListenHost:0.0.0.0 ListenPort:35995 P2PBackend: MinPeers:1 MinConnectedPeers:3 MaxPeers:60 MaxPendingPeers:10 Seeders:[enode://c0e8b1c4cffe16c4aa8d394655fd11a0548cab01281d2838c868cd3a12284717d1e66b410bde0d8aa76cb149fdb4dc252e932f4f92394d651e425628e8761971@172.30.0.10:35995 enode://b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9@172.30.0.12:35995 enode://0417e937b0b16f8b04abf7b32795de64ebb4395a35610cb105d5d40b861f0a77ece61a1262cba06bd0c37cd1a4888ff601f6ba6e22cbe629ecdb0ed9660209a8@172.30.0.13:35995 enode://2ac132862baaa3db330bc21181069c496c7f52fa4d87d38ba6968236b04f1ef5c3a9249cc2834a1f5c470bf66addef8fde9e844563a3b6a9c4cacbee2902b063@172.30.0.14:35995] BootstrapPeers:[/ip4/172.30.0.10/tcp/35995/p2p/16Uiu2HAmRe2RazMPxYEV1A8Vs7LbVfNVMqBdiw7zgSkBLB3E2vQv /ip4/172.30.0.12/tcp/35995/p2p/16Uiu2HAmQroSuHiJbVYRSvdU3HCTGuSsy1a3s4Jzx6LMaTVRiyyW /ip4/172.30.0.13/tcp/35995/p2p/16Uiu2HAkuhekuWvepiEkfZmsGYmXhsfFmdAbgPKLF3KTPApRGqKk] NATPortMap:false PeerstoreDir:<nil>}}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="preparing node ... " module=node
+t=2026-12-03T12:02:23+0000 lvl=info msg="successfully ensured DataPath exists" module=node data-path=/root/.znn
+t=2026-12-03T12:02:23+0000 lvl=info msg="successfully locked dataDir" module=node
+t=2026-12-03T12:02:23+0000 lvl=info msg="successfully ensured WalletDir exists" module=wallet wallet-dir-path=/root/.znn/wallet
+t=2026-12-03T12:02:23+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxpyllarxxxxxxxxxxxxxxxsy3fmg HashHeight:{Hash:8692b061f6e9594e335c91f7a9a695e3b035759fdbf77cc40b6833c61f761ea7 Height:1}}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxt0kenxxxxxxxxxxxxxxxxh9amk0 HashHeight:{Hash:6fa7f1200963cdd71fb01c6be76502c570e1bc9138fbd40a751aa7bc69c45112 Height:1}}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxplasmaxxxxxxxxxxxxxxxxsctrp HashHeight:{Hash:8d169f980c0813704f7648d9c4d1f04b6c1175193d718a781a8a425eac94e69a Height:1}}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxswapxxxxxxxxxxxxxxxxxxl4yww HashHeight:{Hash:2666c1fd209cb2679bffdf17ac46397f176c181ba32ee9a5b7f9b4af44727be4 Height:1}}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxsp0rkxxxxxxxxxxxxxxxx956u48 HashHeight:{Hash:d5b4f0f102eb057ba10b6bd493cc6b01e84d39c69bd094160d2e4cd95b8dccc8 Height:1}}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qxemdeddedxaccelerat0rxxxxxxxxxxp4tk22 HashHeight:{Hash:ff531261170b94ea05da77e2caef1eda27efda95b942d8cbff6b560d717a82cd Height:1}}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qq6eg8n43g032hanpsfp02qcdmv7zfj3y2lt5d HashHeight:{Hash:4e2f86b83ef5b12a76ee58234dc401b1c95e8a3e5ca67ec88f334604a12ed5d4 Height:1}}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qp3yph55qgresyytz83anynr2f4z39x2z3ej3e HashHeight:{Hash:dc4b249cd9fb18331f66e568262329bf1d10d5de11c788cfcd50a884f89c27af Height:1}}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qpeet8dcjg0m6x6m3tg437wnc42aa2nez2fzth HashHeight:{Hash:55252cc96981eb2f7ebc865adcd5b3a584817effd1043622544ffc722689eb02 Height:1}}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="fast-forward inserting account-block" module=chain module=account-pool header="{Address:z1qqcam4ycu0ta8333hx38r5j2z3ry9jjfxkc7t5 HashHeight:{Hash:e8ef552e5fb4e7a6ca150cb7b75ac9b562342cea0203403f2f018b70f56ac014 Height:1}}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="loaded a valid genesis config" module=node
+t=2026-12-03T12:02:23+0000 lvl=info msg="starting znnd" module=zenon
+t=2026-12-03T12:02:23+0000 lvl=info msg="initializing ..." module=chain
+t=2026-12-03T12:02:23+0000 lvl=info msg="starting chain module with db" module=chain location=/root/.znn/nom frontier-identifier="{Hash:34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d Height:1}"
+t=2026-12-03T12:02:23+0000 lvl=info msg="found momentums in DB. genesis-hash matches" module=chain
+t=2026-12-03T12:02:23+0000 lvl=info msg="initialized nom" module=chain identifier="{Hash:34eb0f5140572fb84ff0b21959a9bfbd80730557d4d90d659f6cf78aad5af72d Height:1}"
+t=2026-12-03T12:02:23+0000 lvl=info msg=initialized module=chain
+t=2026-12-03T12:02:23+0000 lvl=info msg=init module=rpc module=subscribe_api
+t=2026-12-03T12:02:23+0000 lvl=info msg="finish init" module=rpc module=subscribe_api
+t=2026-12-03T12:02:23+0000 lvl=info msg="initializing ..." module=pillar submodule=manager
+t=2026-12-03T12:02:23+0000 lvl=info msg=initialized module=pillar submodule=manager
+t=2026-12-03T12:02:23+0000 lvl=info msg="starting ..." module=chain
+t=2026-12-03T12:02:23+0000 lvl=info msg=started module=chain
+t=2026-12-03T12:02:23+0000 lvl=info msg="starting ..." module=consensus
+t=2026-12-03T12:02:23+0000 lvl=info msg=started module=consensus
+t=2026-12-03T12:02:23+0000 lvl=info msg=start module=rpc module=subscribe_api
+t=2026-12-03T12:02:23+0000 lvl=info msg="finish start" module=rpc module=subscribe_api
+t=2026-12-03T12:02:23+0000 lvl=info msg="starting ..." module=pillar submodule=manager
+t=2026-12-03T12:02:23+0000 lvl=info msg="start contract worker" module=pillar submodule=worker
+t=2026-12-03T12:02:23+0000 lvl=info msg=started module=pillar submodule=manager
+t=2026-12-03T12:02:23+0000 lvl=info msg="start event loop" module=rpc module=subscribe_api module=worker
+t=2026-12-03T12:02:23+0000 lvl=info msg="libp2p spork not active; starting legacy (devp2p/RLPX) backend" module=p2p
+t=2026-12-03T12:02:23+0000 lvl=info msg="Starting Server" module=p2p
+t=2026-12-03T12:02:23+0000 lvl=info msg="do not process current event" module=pillar submodule=manager event="{StartTime:2026-12-03 12:02:20 +0000 UTC EndTime:2026-12-03 12:02:30 +0000 UTC Producer:z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq Name:dev1}" reason="sync is not done"
+t=2026-12-03T12:02:23+0000 lvl=info msg="Listening, enode://43ac7a203fcb677edda3de4f16c95ba87f23cf34f445062456ea8935d3b53fe927e7b0a15cdcad72960779978c20a6110f54beb0f63152a0305537fe30aac65d@[::]:35995" module=p2p
+t=2026-12-03T12:02:23+0000 lvl=info msg="Listening on" module=p2p address=[::]:35995
+t=2026-12-03T12:02:23+0000 lvl=info msg="HTTP server started" module=node submodule=http-server endpoint=[::]:35997 prefix= maxrequests=256 maxconns=1024 cors=* vhosts=*
+t=2026-12-03T12:02:23+0000 lvl=info msg="WebSocket enabled" module=node submodule=http-server url=ws://[::]:35998 maxconns=1024
+t=2026-12-03T12:02:23+0000 lvl=warn msg="HTTP-RPC listens on a non-loopback address and is reachable from other hosts" module=node endpoint=[::]:35997
+t=2026-12-03T12:02:23+0000 lvl=warn msg="HTTP-RPC accepts any browser origin" module=node cors=*
+t=2026-12-03T12:02:23+0000 lvl=warn msg="HTTP-RPC answers any Host header, so a page that rebinds a DNS name to this address is same-origin with it" module=node vhosts=*
+t=2026-12-03T12:02:23+0000 lvl=warn msg="WS-RPC listens on a non-loopback address and is reachable from other hosts" module=node endpoint=[::]:35998
+t=2026-12-03T12:02:23+0000 lvl=warn msg="WS-RPC accepts any browser origin" module=node origins=*

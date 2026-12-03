@@ -177,9 +177,11 @@ def arm(name, expect, datadir, evidence, record):
             logs = logs_of(cname)
             tail = logs.strip().splitlines()
             detail = {"exitCode": code, "lastline": tail[-1] if tail else ""}
+            wantpanic = expect.get("wantpanic", False)
             passed = (code is not None and code != 0
                       and expect["needle"] in logs
-                      and "panic" not in logs.lower())
+                      and (("panic" in logs.lower()) == wantpanic))
+            detail["panic"] = "panic" in logs.lower()
             if not passed:
                 detail["logtail"] = logs[-2000:]
         with open(os.path.join(evidence, f"{name}.log"), "w") as f:
@@ -220,6 +222,32 @@ def o5_arms(evidence, record):
         doc["version"] = 2
     results["o5-version"] = arm("version", {"start": False, "needle": ERR_NOT_FOUND},
                                 make_datadir("pillar", craft_keyfile(bad_version)), evidence, record)
+    return results
+
+
+def v0010_arms(evidence, record):
+    """Cross-version control: the same crafted keyfiles under the v0.0.10
+    image. v0.0.10 has no nonce-length check (#186) and no baseAddress
+    check (#258), so the two arms discriminate: the short nonce panics in
+    GCM Open (crypto/cipher: incorrect nonce length given to GCM), and the
+    lying baseAddress is accepted and the node starts."""
+    results = {}
+    fixture = craft_keyfile(None)
+    results["v0010-compat"] = arm("v0010-compat", {"start": True},
+                                  make_datadir("pillar", fixture), evidence, record)
+    results["v0010-wrongpass"] = arm("v0010-wrongpass", {"start": False, "needle": ERR_WRONGPASS},
+                                     make_datadir("pillar", fixture, password="wrong"), evidence, record)
+
+    def bad_nonce(doc, raw):
+        doc["crypto"]["nonce"] = "0x1234"
+    results["v0010-nonce"] = arm("v0010-nonce",
+                                 {"start": False, "needle": "incorrect nonce length", "wantpanic": True},
+                                 make_datadir("pillar", craft_keyfile(bad_nonce)), evidence, record)
+
+    def bad_base(doc, raw):
+        doc["baseAddress"] = OTHER_ADDRESS
+    results["v0010-baseaddress"] = arm("v0010-baseaddress", {"start": True},
+                                       make_datadir("pillar", craft_keyfile(bad_base)), evidence, record)
     return results
 
 
@@ -277,6 +305,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--case", default="all",
                     choices=["all", "o5", "o8"])
+    ap.add_argument("--profile", default="dev", choices=["dev", "v0010"],
+                    help="dev: the O-5/O-8 cases under the dev image. "
+                         "v0010: the O-5 discrimination control under the "
+                         "v0.0.10 image (O5_IMAGE=go-zenon-devnet:v0.0.10).")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -297,10 +329,13 @@ def main():
             sh(["docker", "rm", "-f", n], timeout=30)
 
     results = {}
-    if args.case in ("all", "o5"):
-        results.update(o5_arms(args.out, record))
-    if args.case in ("all", "o8"):
-        results.update(o8_arms(args.out, record))
+    if args.profile == "v0010":
+        results.update(v0010_arms(args.out, record))
+    else:
+        if args.case in ("all", "o5"):
+            results.update(o5_arms(args.out, record))
+        if args.case in ("all", "o8"):
+            results.update(o8_arms(args.out, record))
 
     ok = all(results.values())
     summary = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
