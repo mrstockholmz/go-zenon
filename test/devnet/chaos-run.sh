@@ -32,8 +32,15 @@ for n in $NODES; do
 done > "$OUTDIR/restarts-before.txt"
 
 # Soak checker alongside the chaos (tolerates unreachable nodes per round).
+# Optional base-function traffic during the run (X-1's driver): set
+# CHAOS_DRIVER_CMD, e.g. E2E_RPC=http://localhost:37997 go test -count=1 -tags e2e ./test/e2e -run TestLedger
+DRIVER_ARGS=""
+if [ -n "${CHAOS_DRIVER_CMD:-}" ]; then
+  DRIVER_ARGS="--driver-every ${CHAOS_DRIVER_EVERY:-1800} --driver-cmd $CHAOS_DRIVER_CMD"
+fi
+# shellcheck disable=SC2086
 python3 test/devnet/mixed-check.py soak --minutes "$MINUTES" --interval 30 \
-  --out "$OUTDIR/soak.jsonl" > "$OUTDIR/soak-driver.log" 2>&1 &
+  --out "$OUTDIR/soak.jsonl" $DRIVER_ARGS > "$OUTDIR/soak-driver.log" 2>&1 &
 SOAK_PID=$!
 
 CHAOS_RC=0
