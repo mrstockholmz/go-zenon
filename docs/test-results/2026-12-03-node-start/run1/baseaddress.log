@@ -1,0 +1,62 @@
+Starting znnd.
+current time is 2026-12-03 11:49:05
+version: v0.0.10-alphanet-744-g5a6d3d4
+git-commit-hash: 5a6d3d4fdbd91ab3d0e1a976e560141855ecc9bc
+znnd will use at most 8 cpu-cores
+Using the following znnd config: {
+    "DataPath": "/root/.znn",
+    "WalletPath": "/root/.znn/wallet",
+    "GenesisFile": "/root/.znn/genesis.json",
+    "Name": "devnet-pillar",
+    "LogLevel": "info",
+    "Producer": {
+        "Address": "z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq",
+        "Index": 0,
+        "KeyFilePath": "z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq",
+        "Password": "[redacted]"
+    },
+    "RPC": {
+        "EnableHTTP": true,
+        "EnableWS": true,
+        "HTTPHost": "0.0.0.0",
+        "HTTPPort": 35997,
+        "WSHost": "0.0.0.0",
+        "WSPort": 35998,
+        "Endpoints": [],
+        "HTTPVirtualHosts": [
+            "*"
+        ],
+        "HTTPCors": [
+            "*"
+        ],
+        "WSOrigins": [
+            "*"
+        ],
+        "MaxSubscriptionsPerConn": 64,
+        "MaxSubscriptions": 4096,
+        "MaxWSConnectionsPerIP": 0,
+        "MaxConcurrentHTTPRequests": 256,
+        "MaxHTTPConnections": 1024,
+        "MaxWSConnections": 1024
+    },
+    "Net": {
+        "ListenHost": "0.0.0.0",
+        "ListenPort": 35995,
+        "P2PBackend": "",
+        "MinPeers": 0,
+        "MinConnectedPeers": 3,
+        "MaxPeers": 60,
+        "MaxPendingPeers": 10,
+        "Seeders": [
+            "enode://b552e26e93a04a13bf6213377b4e3a07e4e6ee2a74a80989aec3fcd7b9a04f157c65e6a084287d407dfc99d229b745ff91a3823115338b57477c25d356976ef9@172.30.0.12:35995",
+            "enode://0417e937b0b16f8b04abf7b32795de64ebb4395a35610cb105d5d40b861f0a77ece61a1262cba06bd0c37cd1a4888ff601f6ba6e22cbe629ecdb0ed9660209a8@172.30.0.13:35995"
+        ],
+        "BootstrapPeers": [
+            "/ip4/172.30.0.12/tcp/35995/p2p/16Uiu2HAmQroSuHiJbVYRSvdU3HCTGuSsy1a3s4Jzx6LMaTVRiyyW",
+            "/ip4/172.30.0.13/tcp/35995/p2p/16Uiu2HAkuhekuWvepiEkfZmsGYmXhsfFmdAbgPKLF3KTPApRGqKk"
+        ],
+        "NATPortMap": false,
+        "PeerstoreDir": null
+    }
+}
+unable to open KeyFile. Its base address does not match its key

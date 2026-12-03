@@ -344,7 +344,7 @@ error	vm/constants.ErrVmRunPanic
 error	wallet.ErrAddressNotFound	
 error	wallet.ErrInvalidPath	
 error	wallet.ErrInvalidSeed	
-error	wallet.ErrKeyFileAddressMismatch	
+error	wallet.ErrKeyFileAddressMismatch	E6:O-5
 error	wallet.ErrKeyFileInvalidCipher	
 error	wallet.ErrKeyFileInvalidKDF	
 error	wallet.ErrKeyFileInvalidNonce	
@@ -352,7 +352,7 @@ error	wallet.ErrKeyFileInvalidVersion
 error	wallet.ErrKeyFileNotDurable	
 error	wallet.ErrKeyStoreLocked	
 error	wallet.ErrKeyStoreNoEntropy	
-error	wallet.ErrKeyStoreNotFound	
+error	wallet.ErrKeyStoreNotFound	E6:O-5
 error	wallet.ErrNoPublicDerivation	
 error	wallet.ErrWrongPassword	
 protocol-error	ErrDecode	

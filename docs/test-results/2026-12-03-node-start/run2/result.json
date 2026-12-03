@@ -1,0 +1,94 @@
+{
+  "summary": {
+    "ts": "2026-12-03T11:50:01Z",
+    "image": "go-zenon-devnet:o5",
+    "case": "all",
+    "ok": true,
+    "arms": {
+      "o5-compat": true,
+      "o5-wrongpass": true,
+      "o5-nonce": true,
+      "o5-baseaddress": true,
+      "o5-truncated": true,
+      "o5-version": true,
+      "o8-first": true,
+      "o8-same": true,
+      "o8-different": true,
+      "o8-fresh-other": true
+    }
+  },
+  "arms": [
+    {
+      "ts": "2026-12-03T11:49:39Z",
+      "arm": "compat",
+      "ok": true,
+      "rpc": true,
+      "running": true
+    },
+    {
+      "ts": "2026-12-03T11:49:41Z",
+      "arm": "wrongpass",
+      "ok": true,
+      "exitCode": 1,
+      "lastline": "the key store could not be decrypted with the provided password"
+    },
+    {
+      "ts": "2026-12-03T11:49:44Z",
+      "arm": "nonce",
+      "ok": true,
+      "exitCode": 1,
+      "lastline": "the provided key store could not be found in the data directory"
+    },
+    {
+      "ts": "2026-12-03T11:49:46Z",
+      "arm": "baseaddress",
+      "ok": true,
+      "exitCode": 1,
+      "lastline": "unable to open KeyFile. Its base address does not match its key"
+    },
+    {
+      "ts": "2026-12-03T11:49:48Z",
+      "arm": "truncated",
+      "ok": true,
+      "exitCode": 1,
+      "lastline": "the provided key store could not be found in the data directory"
+    },
+    {
+      "ts": "2026-12-03T11:49:51Z",
+      "arm": "version",
+      "ok": true,
+      "exitCode": 1,
+      "lastline": "the provided key store could not be found in the data directory"
+    },
+    {
+      "ts": "2026-12-03T11:49:53Z",
+      "arm": "o8-first",
+      "ok": true,
+      "rpc": true,
+      "running": true,
+      "logneedle": true
+    },
+    {
+      "ts": "2026-12-03T11:49:56Z",
+      "arm": "o8-same",
+      "ok": true,
+      "rpc": true,
+      "running": true
+    },
+    {
+      "ts": "2026-12-03T11:49:58Z",
+      "arm": "o8-different",
+      "ok": true,
+      "exitCode": 1,
+      "lastline": "failed to start node: database was initialized with z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq but the genesis config has z1qqvwzz2xq7q5gwk6uhcddgrpxlfcyzc8rsu82s. Restore SporkAddress z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq in the genesis config, or remove the database manually to start a new chain: the genesis spork address differs from the one this database was initialized with"
+    },
+    {
+      "ts": "2026-12-03T11:50:00Z",
+      "arm": "o8-fresh-other",
+      "ok": true,
+      "rpc": true,
+      "running": true,
+      "logneedle": true
+    }
+  ]
+}

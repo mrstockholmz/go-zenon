@@ -1,0 +1,15 @@
+{
+    "Path": "",
+    "baseAddress": "z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq",
+    "crypto": {
+        "cipherName": "aes-256-gcm",
+        "kdf": "argon2.IDKey",
+        "cipherData": "0x03313e899a2e891fcd023a17f49f6a0c94104dcd5231dc78fa929ea9f9d9f48eff40b378b2d6b3423f6f2d8fb777fa57",
+        "nonce": "0x0b4d8fbb5f0b60e7fdf40ff9",
+        "argon2Params": {
+            "salt": "0x403923f214875bc71b7e7a93dea6e3f6"
+        }
+    },
+    "version": 1,
+    "timestamp": 1796298241
+}
