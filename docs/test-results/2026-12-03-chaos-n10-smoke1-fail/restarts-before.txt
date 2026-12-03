@@ -1,0 +1,5 @@
+/znnd-devnet-pillar 0
+/znnd-devnet-pillar2 0
+/znnd-devnet-pillar3 0
+/znnd-devnet-rpc 0
+/znnd-devnet-observer 0

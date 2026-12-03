@@ -233,7 +233,13 @@ def cmd_soak(args):
     rounds = fails = 0
     with open(args.out, "a") as out:
         while time.time() < end:
-            snap = snapshot(args.window, args.exec)
+            try:
+                snap = snapshot(args.window, args.exec)
+            except Exception as e:
+                # A chaos action (N-10) can make a node unreachable mid-round;
+                # record the round as failed instead of dying.
+                snap = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                        "ok": False, "error": str(e)[-300:]}
             rounds += 1
             if not snap["ok"]:
                 fails += 1
@@ -248,8 +254,9 @@ def cmd_soak(args):
                     fails += 1
             out.write(json.dumps(snap) + "\n")
             out.flush()
-            print(json.dumps({"round": rounds, "fails": fails, "height": snap["commonHeight"],
-                              "oneChain": snap["oneChain"], "gaps": snap["gapsOver15s"]}))
+            print(json.dumps({"round": rounds, "fails": fails, "height": snap.get("commonHeight"),
+                              "oneChain": snap.get("oneChain"), "gaps": snap.get("gapsOver15s"),
+                              "error": snap.get("error")}))
             time.sleep(args.interval)
     print(f"soak done: {rounds} rounds, {fails} failures")
     return 0 if fails == 0 else 1

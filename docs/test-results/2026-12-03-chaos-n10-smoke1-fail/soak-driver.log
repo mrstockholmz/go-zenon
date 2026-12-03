@@ -1,0 +1,20 @@
+{"round": 1, "fails": 0, "height": 8, "oneChain": true, "gaps": [[1, 56338970], [2, 60]]}
+{"round": 2, "fails": 0, "height": 11, "oneChain": true, "gaps": [[1, 56338970], [2, 60]]}
+{"round": 3, "fails": 0, "height": 14, "oneChain": true, "gaps": [[1, 56338970], [2, 60]]}
+{"round": 4, "fails": 0, "height": 17, "oneChain": true, "gaps": [[1, 56338970], [2, 60]]}
+{"round": 5, "fails": 0, "height": 20, "oneChain": true, "gaps": [[1, 56338970], [2, 60]]}
+{"round": 6, "fails": 0, "height": 24, "oneChain": true, "gaps": [[1, 56338970], [2, 60]]}
+{"round": 7, "fails": 0, "height": 27, "oneChain": true, "gaps": [[1, 56338970], [2, 60]]}
+{"round": 8, "fails": 0, "height": 30, "oneChain": true, "gaps": [[1, 56338970], [2, 60]]}
+{"round": 9, "fails": 0, "height": 33, "oneChain": true, "gaps": []}
+Traceback (most recent call last):
+  File "/home/mrstockholmez/worktrees/mixed-version/test/devnet/mixed-check.py", line 287, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/mrstockholmez/worktrees/mixed-version/test/devnet/mixed-check.py", line 283, in main
+    return args.fn(args)
+           ~~~~~~~^^^^^^
+  File "/home/mrstockholmez/worktrees/mixed-version/test/devnet/mixed-check.py", line 257, in cmd_soak
+    print(json.dumps({"round": rounds, "fails": fails, "height": snap["commonHeight"],
+                                                                 ~~~~^^^^^^^^^^^^^^^^
+KeyError: 'commonHeight'

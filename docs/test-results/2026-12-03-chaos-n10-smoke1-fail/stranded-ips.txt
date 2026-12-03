@@ -1,0 +1,2 @@
+/znnd-devnet-pillar2 172.30.0.3
+/znnd-devnet-rpc 172.30.0.2

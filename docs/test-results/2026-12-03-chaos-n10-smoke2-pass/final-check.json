@@ -1,0 +1,60 @@
+{
+  "ts": "2026-12-03T02:27:37Z",
+  "commonHeight": 67,
+  "heights": {
+    "pillar": 67,
+    "pillar2": 67,
+    "pillar3": 67,
+    "rpc": 67,
+    "observer": 67
+  },
+  "hashes": {
+    "pillar": "743c36b8b4e6c00dbf1be75b9e07b8bb828e96926b11f4ce9492eda64da7d944",
+    "pillar2": "743c36b8b4e6c00dbf1be75b9e07b8bb828e96926b11f4ce9492eda64da7d944",
+    "pillar3": "743c36b8b4e6c00dbf1be75b9e07b8bb828e96926b11f4ce9492eda64da7d944",
+    "rpc": "743c36b8b4e6c00dbf1be75b9e07b8bb828e96926b11f4ce9492eda64da7d944",
+    "observer": "743c36b8b4e6c00dbf1be75b9e07b8bb828e96926b11f4ce9492eda64da7d944"
+  },
+  "oneChain": true,
+  "syncStates": {
+    "pillar": 2,
+    "pillar2": 2,
+    "pillar3": 2,
+    "rpc": 2,
+    "observer": 2
+  },
+  "producers": {
+    "z1qzedcjmds6cwuqu7wkrvl0dadwwauzaana6g8e": 11,
+    "z1qq9n7fpaqd8lpcljandzmx4xtku9w4ftwyg0mq": 11,
+    "z1qz9zr5c7a0p8qljvrwt2cy5j99w98c5myrn2un": 8
+  },
+  "gapsOver15s": [],
+  "containers": {
+    "pillar": {
+      "restartCount": 0,
+      "status": "running",
+      "exitCode": 0
+    },
+    "pillar2": {
+      "restartCount": 0,
+      "status": "running",
+      "exitCode": 0
+    },
+    "pillar3": {
+      "restartCount": 0,
+      "status": "running",
+      "exitCode": 0
+    },
+    "rpc": {
+      "restartCount": 0,
+      "status": "running",
+      "exitCode": 0
+    },
+    "observer": {
+      "restartCount": 0,
+      "status": "running",
+      "exitCode": 0
+    }
+  },
+  "ok": true
+}

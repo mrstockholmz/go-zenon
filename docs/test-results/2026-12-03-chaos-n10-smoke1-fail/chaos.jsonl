@@ -1,0 +1,9 @@
+{"ts": "2026-12-03T01:44:49Z", "event": "chaos-start", "minutes": 15.0, "seed": null, "nodes": ["pillar", "pillar2", "pillar3", "rpc", "observer"]}
+{"ts": "2026-12-03T01:45:52Z", "action": "restart", "node": "observer", "duration_s": 0, "ok": true}
+{"ts": "2026-12-03T01:47:05Z", "action": "restart", "node": "rpc", "duration_s": 0, "ok": true}
+{"ts": "2026-12-03T01:48:10Z", "action": "restart", "node": "observer", "duration_s": 0, "ok": true}
+{"ts": "2026-12-03T01:48:56Z", "action": "pause", "node": "rpc", "duration_s": 94, "ok": true}
+{"ts": "2026-12-03T01:51:36Z", "action": "pause", "node": "pillar2", "duration_s": 48, "ok": true}
+{"ts": "2026-12-03T01:53:46Z", "action": "partition", "node": "rpc", "duration_s": 136, "ok": true}
+{"ts": "2026-12-03T01:57:10Z", "action": "partition", "node": "pillar2", "duration_s": 92, "ok": true}
+{"ts": "2026-12-03T01:58:43Z", "event": "chaos-done", "actions": 7, "failedActions": 0}
