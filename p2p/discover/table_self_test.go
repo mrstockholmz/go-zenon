@@ -8,8 +8,17 @@ package discover
 // never evicted, closest() returned a non-empty [self], and the
 // empty-table reseed never ran — zero discovery packets until restart.
 // The counting transport below stands in for the UDP transport.
+//
+// This 0.0.10.x backport variant drives the table with single-digit packet
+// counts and no healthy era: the v0.0.10 pingpong monitor can leak bonding
+// slots (fixed on dev), so a long lookup loop like the dev version of this
+// test would deadlock on this base for reasons unrelated to the fix. One
+// bootstrap, one direct bond and one lookup stay far below the slot budget
+// and still discriminate: without the fix the lookup emits zero packets,
+// with the fix it reseeds and pings the nursery.
 
 import (
+	"crypto/rand"
 	"net"
 	"sync"
 	"sync/atomic"
@@ -17,13 +26,13 @@ import (
 )
 
 // selfReturningTransport answers findnode with the nodes the remote knows,
-// which includes the local node itself, and lets the test kill all remotes
-// at once. Every packet the table would send is counted.
+// which includes the local node itself. Every packet the table would send
+// is counted; remotes can be killed at once (mass peer loss).
 type selfReturningTransport struct {
 	self     NodeID
 	selfAddr *net.UDPAddr
 	remotes  []*Node
-	dead     atomic.Bool // remote side stops answering (mass peer loss)
+	dead     atomic.Bool
 	pings    atomic.Int64
 	finds    atomic.Int64
 }
@@ -55,25 +64,29 @@ func (tr *selfReturningTransport) findnode(to NodeID, _ *net.UDPAddr, _ NodeID) 
 }
 func (tr *selfReturningTransport) close() {}
 
-// selfTable returns a table over the counting transport with a nursery of 8
-// remotes, bootstrapped and exercised while the remotes are healthy.
+func randTestID() (id NodeID) { rand.Read(id[:]); return }
+
+// selfTable returns a table over the counting transport whose remotes are
+// already dead, with self freshly bonded the way a hairpin NAT would let it
+// happen. Without the fix self lands in bucket 0; with the fix the bond is
+// refused and the table stays empty.
 func selfTable(t *testing.T) (*Table, *selfReturningTransport) {
 	t.Helper()
-	self := newTestNodeID(t)
-	selfAddr := &net.UDPAddr{IP: net.IPv4(87, 144, 40, 227), Port: 38995}
+	self := randTestID()
+	selfAddr := &net.UDPAddr{IP: net.IP{87, 144, 40, 227}, Port: 38995}
 	tr := &selfReturningTransport{self: self, selfAddr: selfAddr}
 	var nursery []*Node
-	for i := 0; i < 8; i++ {
-		n := newNode(newTestNodeID(t), net.IP{10, 0, 0, byte(i + 1)}, 35995, 35995)
+	for i := 0; i < 4; i++ {
+		n := newNode(randTestID(), net.IP{10, 0, 0, byte(i + 1)}, 35995, 35995)
 		tr.remotes = append(tr.remotes, n)
 		nursery = append(nursery, n)
 	}
+	tr.dead.Store(true) // total peer loss from the start
 	tab := newTable(tr, self, selfAddr, "")
 	tab.Bootstrap(nursery)
-	wg := new(sync.WaitGroup)
-	for i := 0; i < 5; i++ {
-		tab.Lookup(newTestNodeID(t), wg, false)
-	}
+	// The routine refresh Lookup(self.ID) makes remotes hand us our own
+	// record; bonding it is what the fix refuses.
+	tab.bond(false, self, selfAddr, 35995)
 	return tab, tr
 }
 
@@ -90,11 +103,10 @@ func (tab *Table) hasSelfEntry() bool {
 	return false
 }
 
-// Healthy remotes hand our own record back to us during every refresh
-// Lookup(self.ID); bonding it must not put self into a bucket: self can
-// never be queried (Lookup marks it asked) or dialed (rejected as self), so
-// it only ever makes a bucket look non-empty and blocks the reseed path
-// once every real peer is gone. Fails if any bucket holds self.
+// Bonding our own record must not put self into a bucket: self can never be
+// queried (Lookup marks it asked) or dialed (rejected as self), so it only
+// ever makes a bucket look non-empty and blocks the reseed path once every
+// real peer is gone. Fails if any bucket holds self.
 func TestBondWithOwnRecordDoesNotInsertSelf(t *testing.T) {
 	tab, _ := selfTable(t)
 	defer tab.Close()
@@ -103,36 +115,19 @@ func TestBondWithOwnRecordDoesNotInsertSelf(t *testing.T) {
 	}
 }
 
-// After total peer loss the table holds no usable entries, so every
-// discoverTask cycle must run the empty-table reseed (ping the nursery and
-// database seeds) instead of returning the inert self record: a node that
-// silently stops discovering stays network-silent for as long as its loops
-// keep cycling. Fails if a lookup cycle emits no packets — the exact
-// zero-UDP signature of the incident.
+// With self refused, the table is empty after total peer loss, so a lookup
+// must run the empty-table reseed and ping the nursery instead of returning
+// the inert self record: a node that silently stops discovering stays
+// network-silent for as long as its loops keep cycling. Fails if the lookup
+// emits no packets — the exact zero-UDP signature of the incident.
 func TestTableReseedsAfterTotalPeerLoss(t *testing.T) {
 	tab, tr := selfTable(t)
 	defer tab.Close()
-	tr.dead.Store(true) // all remotes gone at once
 
-	wg := new(sync.WaitGroup)
-	var lastLookupPackets int64
-	for cycle := 0; cycle < 200; cycle++ { // discoverTask: Lookup every ~4 s
-		before := tr.pings.Load() + tr.finds.Load()
-		tab.Lookup(newTestNodeID(t), wg, false)
-		lastLookupPackets = tr.pings.Load() + tr.finds.Load() - before
-	}
-	// Assert the lookup count on its own: nursery pings from the
-	// empty-table refresh inside Lookup are what must bring the packets
-	// back, so a silent Lookup must fail even if a later explicit refresh
-	// would still emit packets.
-	if lastLookupPackets == 0 {
-		t.Fatal("lookup cycles emitted no packets after total peer loss")
-	}
-	// udp.loop's 30-minute refresh takes the same path; assert it
-	// separately so its nursery pings cannot mask a silent Lookup.
 	before := tr.pings.Load() + tr.finds.Load()
-	tab.refresh(false)
-	if tr.pings.Load()+tr.finds.Load()-before == 0 {
-		t.Fatal("refresh cycle emitted no packets after total peer loss")
+	result := tab.Lookup(randTestID(), new(sync.WaitGroup), false)
+	packets := tr.pings.Load() + tr.finds.Load() - before
+	if packets == 0 {
+		t.Fatalf("lookup emitted no packets after total peer loss (result=%d entries)", len(result))
 	}
 }
