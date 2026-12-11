@@ -1,0 +1,22 @@
+pillar state=running restarts=0
+pillar2 state=running restarts=0
+pillar3 state=running restarts=0
+rpc state=running restarts=0
+observer state=running restarts=0
+syncnode absent (not started)
+pillar frontier height=299 hash=0397b5551fa9768498bbd2f105e0c3fe2bc01b139138f6ab6f3dd7b596b605d1
+pillar2 frontier height=299 hash=0397b5551fa9768498bbd2f105e0c3fe2bc01b139138f6ab6f3dd7b596b605d1
+pillar3 frontier height=299 hash=0397b5551fa9768498bbd2f105e0c3fe2bc01b139138f6ab6f3dd7b596b605d1
+rpc frontier height=299 hash=0397b5551fa9768498bbd2f105e0c3fe2bc01b139138f6ab6f3dd7b596b605d1
+observer frontier height=299 hash=0397b5551fa9768498bbd2f105e0c3fe2bc01b139138f6ab6f3dd7b596b605d1
+agreement: all 5 nodes have momentum 0397b5551fa9768498bbd2f105e0c3fe2bc01b139138f6ab6f3dd7b596b605d1 at height 299, the lowest frontier, and no two nodes differ in hash or parent at any height from 298 to 299, and each node's chain is linked from height 298 to its frontier
+pillar stopped at 2026-12-11T03:28:02Z (the cutoff of its collected output and logs)
+pillar2 stopped at 2026-12-11T03:28:03Z (the cutoff of its collected output and logs)
+pillar3 stopped at 2026-12-11T03:28:03Z (the cutoff of its collected output and logs)
+rpc stopped at 2026-12-11T03:28:03Z (the cutoff of its collected output and logs)
+observer stopped at 2026-12-11T03:28:03Z (the cutoff of its collected output and logs)
+pillar log segments: 0 rotated + zenon.log; first start 2026-12-11 02:38:14 as pinned for container e7c63a9ca3511c63cb1f953c08fc125ece07a76fedad95484707040cd22cad3e
+pillar2 log segments: 0 rotated + zenon.log; first start 2026-12-11 02:38:15 as pinned for container e29fc6cec83e8a0cd8fee15c65a81a2f982777a4d2f739d995c48f8ba1ba459e
+pillar3 log segments: 0 rotated + zenon.log; first start 2026-12-11 02:38:15 as pinned for container b75ff7269222424423f4bf2ab3943db5bc80f4dc7bf230055e47d5e6553b6e4c
+rpc log segments: 0 rotated + zenon.log; first start 2026-12-11 02:38:15 as pinned for container 3c81c5610c11dfc06a50266bb0eb6b55cde2e7dc7816101b601d3b70344db9dc
+observer log segments: 0 rotated + zenon.log; first start 2026-12-11 02:38:15 as pinned for container 5daf035689acff90fca6a4bc8e501336c1e3d0ec8550515f4a99e1ca03353703

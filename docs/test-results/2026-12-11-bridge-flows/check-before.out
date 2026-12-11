@@ -1,0 +1,15 @@
+
+kind               items has-case    n/a   open
+contract-method       84       76      1      7
+rpc-method            80       64      0     16
+subscription           4        0      0      4
+spork                  8        5      0      3
+verifier-rule         39       28      0     11
+protocol-msg           9        0      0      9
+protocol-error        10        0      0     10
+error                235       54      0    181
+cli-flag              19        0      0     19
+config-field          52        0      0     52
+total                540      227      1    312
+
+has-case means at least one case names the item; it does not mean every edge class is covered.

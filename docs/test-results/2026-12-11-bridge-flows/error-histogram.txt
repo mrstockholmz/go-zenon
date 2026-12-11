@@ -1,0 +1,8 @@
+     96 lvl=eror msg="failed to update contracts" module=pillar submodule=worker reason="not enough plasma on account"
+     71 lvl=eror msg="error while applying account-block" module=handler reason="account-block momentum-acknowledged points to missing momentum" account-block-header="{Address:ADDR HashHeight:{Hash:HASH height=N}}"
+     29 lvl=eror msg="error while applying account-block" module=handler reason="account-block previous block is missing" account-block-header="{Address:ADDR HashHeight:{Hash:HASH height=N}}"
+      5 lvl=eror msg=Unwrap-ErrInvalidSignature module=embedded contract=bridge error="invalid secp256k1 signature" result=false signature="HT64Epe6THrzAoLwO2VR9ppOhnbx51xaQag8Ed1xrfhAmaWM77YAF7IGVmuaqJOE1OODAC85madexZ5WR3QZzgA="
+      5 lvl=eror msg=Halt-ErrInvalidSignature module=embedded contract=bridge error="invalid secp256k1 signature" result=false
+      5 lvl=eror msg=Halt-ErrInvalidSignature module=embedded contract=bridge error="invalid decompressed secp256k1 public key length" result=false
+      5 lvl=eror msg=ChangeTssECDSAPubKey-ErrInvalidOldKeySignature module=embedded contract=bridge error="invalid secp256k1 signature" result=false
+      5 lvl=eror msg=ChangeTssECDSAPubKey-ErrInvalidNewKeySignature module=embedded contract=bridge error="invalid secp256k1 signature" result=false

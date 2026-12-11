@@ -1,0 +1,15 @@
+diff --git a/vm/embedded/implementation/bridge.go b/vm/embedded/implementation/bridge.go
+index 0873f78..91634c7 100644
+--- a/vm/embedded/implementation/bridge.go
++++ b/vm/embedded/implementation/bridge.go
+@@ -57,9 +57,7 @@ func CheckECDSASignature(message []byte, pubKeyStr, signatureStr string) (bool,
+ 	if err != nil {
+ 		return false, err
+ 	}
+-	if !bytes.Equal(pubKey, recPubKey) {
+-		return false, constants.ErrInvalidECDSASignature
+-	}
++	_ = recPubKey // NEGATIVE-CONTROL MUTATION: accept a signature from the wrong key.
+ 
+ 	return true, nil
+ }

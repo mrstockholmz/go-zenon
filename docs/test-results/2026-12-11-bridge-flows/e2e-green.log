@@ -1,0 +1,43 @@
+e2e: 8 sporks on 2 endpoints are those of /home/mrstockholmez/worktrees/m13-bridge-e2e/test/devnet/genesis/fast.json
+e2e: settled after 49s: all 7 nodes have momentum 7c2a3e27e7d0fff47ba423f16ce3f30c072fe57db4e1a262dc1c7e674559e9a8 at height 8, built on the momentum bb9ec0263d3fb920074ec26a2e8a7107923838b528883b9cd61ce6ff8458e49b they agreed on at height 7, the history below is one linked chain, and each of the 3 genesis pillars produced in it
+e2e: while waiting, 1 readings had differing frontiers and the observation was started over 0 times; the last difference: frontiers differ: [{http://localhost:37997 3 a84b9cdfced64f0f528fc011cc217fc453a9b4c5c896102f77d78eb109b8d228 v0.0.10-alphanet-878-ge4d3b59+fast-constants} {http://localhost:37991 3 a84b9cdfced64f0f528fc011cc217fc453a9b4c5c896102f77d78eb109b8d228 v0.0.10-alphanet-878-ge4d3b59+fast-constants} {znnd-devnet-pillar 3 a84b9cdfced64f0f528fc011cc217fc453a9b4c5c896102f77d78eb109b8d228 v0.0.10-alphanet-878-ge4d3b59+fast-constants} {znnd-devnet-pillar2 4 ad07d83c5a8e201f2c0801d105593edfa5457f284a9b87bf7043e9afa2fd332e v0.0.10-alphanet-878-ge4d3b59+fast-constants} {znnd-devnet-pillar3 4 ad07d83c5a8e201f2c0801d105593edfa5457f284a9b87bf7043e9afa2fd332e v0.0.10-alphanet-878-ge4d3b59+fast-constants} {znnd-devnet-rpc 4 ad07d83c5a8e201f2c0801d105593edfa5457f284a9b87bf7043e9afa2fd332e v0.0.10-alphanet-878-ge4d3b59+fast-constants} {znnd-devnet-observer 4 ad07d83c5a8e201f2c0801d105593edfa5457f284a9b87bf7043e9afa2fd332e v0.0.10-alphanet-878-ge4d3b59+fast-constants}]
+e2e: endpoints [http://localhost:37997 http://localhost:37991], containers [znnd-devnet-pillar znnd-devnet-pillar2 znnd-devnet-pillar3 znnd-devnet-rpc znnd-devnet-observer], chain 69, start height 8, account indexes from 3048
+e2e: sporks enforced: [accelerator bridge dynamic-plasma embedded-refund epoch-reward-terms htlc libp2p ptlc]
+e2e: 7 nodes run v0.0.10-alphanet-878-ge4d3b59+fast-constants, fast constants: true
+=== RUN   TestFastBridgeAdmin
+=== PAUSE TestFastBridgeAdmin
+=== CONT  TestFastBridgeAdmin
+=== RUN   TestFastBridgeAdmin/FB-1_administrator_is_the_drivers_account
+=== RUN   TestFastBridgeAdmin/FB-2_set_network
+=== RUN   TestFastBridgeAdmin/FB-3_set_token_pair
+=== RUN   TestFastBridgeAdmin/FB-4_metadata
+=== RUN   TestFastBridgeAdmin/FB-5_orchestrator_info
+=== RUN   TestFastBridgeAdmin/FB-6_remove_token_pair_and_network
+=== RUN   TestFastBridgeAdmin/FB-7_halt_and_unhalt
+=== RUN   TestFastBridgeAdmin/FB-8_nominate_guardians
+=== RUN   TestFastBridgeAdmin/FB-9_tss_key_bootstrap_and_rotation
+=== RUN   TestFastBridgeAdmin/FB-10_wrap_and_update_locked_pairs
+=== RUN   TestFastBridgeAdmin/FB-11_wrap_owned_pair_burns
+=== RUN   TestFastBridgeAdmin/FB-12_unwrap_redeem_and_revoke
+=== RUN   TestFastBridgeAdmin/FB-13_unwrap_and_redeem_owned_pair_mints
+=== RUN   TestFastBridgeAdmin/FB-14_tss_signed_halt_and_unhalt_window
+=== RUN   TestFastBridgeAdmin/FB-15_emergency_and_guardian_recovery
+--- PASS: TestFastBridgeAdmin (2829.96s)
+    --- PASS: TestFastBridgeAdmin/FB-1_administrator_is_the_drivers_account (0.00s)
+    --- PASS: TestFastBridgeAdmin/FB-2_set_network (40.07s)
+    --- PASS: TestFastBridgeAdmin/FB-3_set_token_pair (109.26s)
+    --- PASS: TestFastBridgeAdmin/FB-4_metadata (90.13s)
+    --- PASS: TestFastBridgeAdmin/FB-5_orchestrator_info (40.06s)
+    --- PASS: TestFastBridgeAdmin/FB-6_remove_token_pair_and_network (80.11s)
+    --- PASS: TestFastBridgeAdmin/FB-7_halt_and_unhalt (120.17s)
+    --- PASS: TestFastBridgeAdmin/FB-8_nominate_guardians (189.24s)
+    --- PASS: TestFastBridgeAdmin/FB-9_tss_key_bootstrap_and_rotation (260.37s)
+    --- PASS: TestFastBridgeAdmin/FB-10_wrap_and_update_locked_pairs (410.53s)
+    --- PASS: TestFastBridgeAdmin/FB-11_wrap_owned_pair_burns (239.31s)
+    --- PASS: TestFastBridgeAdmin/FB-12_unwrap_redeem_and_revoke (380.51s)
+    --- PASS: TestFastBridgeAdmin/FB-13_unwrap_and_redeem_owned_pair_mints (90.12s)
+    --- PASS: TestFastBridgeAdmin/FB-14_tss_signed_halt_and_unhalt_window (209.31s)
+    --- PASS: TestFastBridgeAdmin/FB-15_emergency_and_guardian_recovery (430.56s)
+PASS
+e2e: 23 refused blocks are absent from committed lookups and from the unconfirmed blocks of their accounts on 2 endpoints and 5 containers at the end of the run
+ok  	github.com/zenon-network/go-zenon/test/e2e	2915.754s

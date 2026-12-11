@@ -1,0 +1,33 @@
+e2e: 8 sporks on 2 endpoints are those of /home/mrstockholmez/worktrees/m13-bridge-e2e-sigmut/test/devnet/genesis/fast.json
+e2e: settled after 59s: all 7 nodes have momentum d8897a1733522d98247977285b8c1deb7af07da68d7ea39da0f8d4e29f073e4e at height 9, built on the momentum a34257569b40caae1e8ec379566fabe98b7f9834c448e9447b63502797b553e8 they agreed on at height 8, the history below is one linked chain, and each of the 3 genesis pillars produced in it
+e2e: while waiting, 2 readings had differing frontiers and the observation was started over 2 times; the last difference: frontiers differ: [{http://localhost:37997 7 2670cdcc95a9e90d44422c2a79b0c28782b12e93f6c7f93a3339db615fd3d177 v0.0.10-alphanet-879-g078c327+fast-constants} {http://localhost:37991 7 2670cdcc95a9e90d44422c2a79b0c28782b12e93f6c7f93a3339db615fd3d177 v0.0.10-alphanet-879-g078c327+fast-constants} {znnd-devnet-pillar 7 2670cdcc95a9e90d44422c2a79b0c28782b12e93f6c7f93a3339db615fd3d177 v0.0.10-alphanet-879-g078c327+fast-constants} {znnd-devnet-pillar2 7 2670cdcc95a9e90d44422c2a79b0c28782b12e93f6c7f93a3339db615fd3d177 v0.0.10-alphanet-879-g078c327+fast-constants} {znnd-devnet-pillar3 8 a34257569b40caae1e8ec379566fabe98b7f9834c448e9447b63502797b553e8 v0.0.10-alphanet-879-g078c327+fast-constants} {znnd-devnet-rpc 8 a34257569b40caae1e8ec379566fabe98b7f9834c448e9447b63502797b553e8 v0.0.10-alphanet-879-g078c327+fast-constants} {znnd-devnet-observer 8 a34257569b40caae1e8ec379566fabe98b7f9834c448e9447b63502797b553e8 v0.0.10-alphanet-879-g078c327+fast-constants}]
+e2e: endpoints [http://localhost:37997 http://localhost:37991], containers [znnd-devnet-pillar znnd-devnet-pillar2 znnd-devnet-pillar3 znnd-devnet-rpc znnd-devnet-observer], chain 69, start height 9, account indexes from 3304
+e2e: sporks enforced: [accelerator bridge dynamic-plasma embedded-refund epoch-reward-terms htlc libp2p ptlc]
+e2e: 7 nodes run v0.0.10-alphanet-879-g078c327+fast-constants, fast constants: true
+=== RUN   TestFastBridgeAdmin
+=== PAUSE TestFastBridgeAdmin
+=== CONT  TestFastBridgeAdmin
+=== RUN   TestFastBridgeAdmin/FB-1_administrator_is_the_drivers_account
+=== RUN   TestFastBridgeAdmin/FB-2_set_network
+=== RUN   TestFastBridgeAdmin/FB-3_set_token_pair
+=== RUN   TestFastBridgeAdmin/FB-4_metadata
+=== RUN   TestFastBridgeAdmin/FB-5_orchestrator_info
+=== RUN   TestFastBridgeAdmin/FB-6_remove_token_pair_and_network
+=== RUN   TestFastBridgeAdmin/FB-7_halt_and_unhalt
+=== RUN   TestFastBridgeAdmin/FB-8_nominate_guardians
+=== RUN   TestFastBridgeAdmin/FB-9_tss_key_bootstrap_and_rotation
+    fast_test.go:1572: contract returned status 1 for send 512065d20b3835174b68c50e17274c4d60094762cf05f65ede03b2f9e6023e08, want fail (2)
+--- FAIL: TestFastBridgeAdmin (1019.57s)
+    --- PASS: TestFastBridgeAdmin/FB-1_administrator_is_the_drivers_account (0.00s)
+    --- PASS: TestFastBridgeAdmin/FB-2_set_network (40.08s)
+    --- PASS: TestFastBridgeAdmin/FB-3_set_token_pair (109.28s)
+    --- PASS: TestFastBridgeAdmin/FB-4_metadata (90.13s)
+    --- PASS: TestFastBridgeAdmin/FB-5_orchestrator_info (40.06s)
+    --- PASS: TestFastBridgeAdmin/FB-6_remove_token_pair_and_network (80.12s)
+    --- PASS: TestFastBridgeAdmin/FB-7_halt_and_unhalt (120.17s)
+    --- PASS: TestFastBridgeAdmin/FB-8_nominate_guardians (189.25s)
+    --- FAIL: TestFastBridgeAdmin/FB-9_tss_key_bootstrap_and_rotation (200.28s)
+FAIL
+e2e: 20 refused blocks are absent from committed lookups and from the unconfirmed blocks of their accounts on 2 endpoints and 5 containers at the end of the run
+FAIL	github.com/zenon-network/go-zenon/test/e2e	1113.394s
+FAIL

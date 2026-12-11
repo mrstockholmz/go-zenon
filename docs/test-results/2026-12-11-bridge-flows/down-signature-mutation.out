@@ -1,0 +1,33 @@
+agreement: all 5 nodes have momentum 78bd16cb63a825c7228ac59ecda9770bcac14954ad7af10eb6e1d8f51e5285c4 at height 116, the lowest frontier, and no two nodes differ in hash or parent at any height from 115 to 116, and each node's chain is linked from height 115 to its frontier
+rollbacks logged: 0 (); see /home/mrstockholmez/.openclaw/workspace/results/m13-bridge-e2e-20261211/logs-signature-mutation/rollbacks.txt
+error and critical lines: 110 in 5 logs; by message in /home/mrstockholmez/.openclaw/workspace/results/m13-bridge-e2e-20261211/logs-signature-mutation/error-histogram.txt
+ Container znnd-devnet-pillar3  Stopping
+ Container znnd-devnet-rpc  Stopping
+ Container znnd-devnet-pillar2  Stopping
+ Container znnd-devnet-pillar3  Stopped
+ Container znnd-devnet-pillar3  Removing
+ Container znnd-devnet-pillar2  Stopped
+ Container znnd-devnet-pillar2  Removing
+ Container znnd-devnet-rpc  Stopped
+ Container znnd-devnet-rpc  Removing
+ Container znnd-devnet-pillar2  Removed
+ Container znnd-devnet-pillar3  Removed
+ Container znnd-devnet-rpc  Removed
+ Container znnd-devnet-observer  Stopping
+ Container znnd-devnet-observer  Stopped
+ Container znnd-devnet-observer  Removing
+ Container znnd-devnet-observer  Removed
+ Container znnd-devnet-pillar  Stopping
+ Container znnd-devnet-pillar  Stopped
+ Container znnd-devnet-pillar  Removing
+ Container znnd-devnet-pillar  Removed
+ Volume m13-bridge-e2e-sigmut_observer-data  Removing
+ Volume m13-bridge-e2e-sigmut_pillar2-data  Removing
+ Volume m13-bridge-e2e-sigmut_rpc-data  Removing
+ Volume m13-bridge-e2e-sigmut_pillar-data  Removing
+ Volume m13-bridge-e2e-sigmut_pillar3-data  Removing
+ Volume m13-bridge-e2e-sigmut_observer-data  Removed
+ Volume m13-bridge-e2e-sigmut_pillar3-data  Removed
+ Volume m13-bridge-e2e-sigmut_rpc-data  Removed
+ Volume m13-bridge-e2e-sigmut_pillar2-data  Removed
+ Volume m13-bridge-e2e-sigmut_pillar-data  Removed

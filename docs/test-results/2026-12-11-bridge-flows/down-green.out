@@ -1,0 +1,33 @@
+agreement: all 5 nodes have momentum 0397b5551fa9768498bbd2f105e0c3fe2bc01b139138f6ab6f3dd7b596b605d1 at height 299, the lowest frontier, and no two nodes differ in hash or parent at any height from 298 to 299, and each node's chain is linked from height 298 to its frontier
+rollbacks logged: 0 (); see /home/mrstockholmez/.openclaw/workspace/results/m13-bridge-e2e-20261211/logs-green/rollbacks.txt
+error and critical lines: 221 in 5 logs; by message in /home/mrstockholmez/.openclaw/workspace/results/m13-bridge-e2e-20261211/logs-green/error-histogram.txt
+ Container znnd-devnet-rpc  Stopping
+ Container znnd-devnet-pillar3  Stopping
+ Container znnd-devnet-pillar2  Stopping
+ Container znnd-devnet-rpc  Stopped
+ Container znnd-devnet-rpc  Removing
+ Container znnd-devnet-pillar2  Stopped
+ Container znnd-devnet-pillar2  Removing
+ Container znnd-devnet-pillar3  Stopped
+ Container znnd-devnet-pillar3  Removing
+ Container znnd-devnet-pillar2  Removed
+ Container znnd-devnet-pillar3  Removed
+ Container znnd-devnet-rpc  Removed
+ Container znnd-devnet-observer  Stopping
+ Container znnd-devnet-observer  Stopped
+ Container znnd-devnet-observer  Removing
+ Container znnd-devnet-observer  Removed
+ Container znnd-devnet-pillar  Stopping
+ Container znnd-devnet-pillar  Stopped
+ Container znnd-devnet-pillar  Removing
+ Container znnd-devnet-pillar  Removed
+ Volume m13-bridge-e2e_observer-data  Removing
+ Volume m13-bridge-e2e_pillar-data  Removing
+ Volume m13-bridge-e2e_pillar3-data  Removing
+ Volume m13-bridge-e2e_rpc-data  Removing
+ Volume m13-bridge-e2e_pillar2-data  Removing
+ Volume m13-bridge-e2e_observer-data  Removed
+ Volume m13-bridge-e2e_pillar2-data  Removed
+ Volume m13-bridge-e2e_pillar-data  Removed
+ Volume m13-bridge-e2e_rpc-data  Removed
+ Volume m13-bridge-e2e_pillar3-data  Removed

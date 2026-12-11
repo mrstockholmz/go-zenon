@@ -1,0 +1,7 @@
+go version go1.27.4 linux/amd64
+sha256:c30fba1e57b1701129d80cf47dc086675e8d83ad9c84d3e74b9ec9f36e63e46e
+image go-zenon-devnet-fast:signature-mutation built from 078c327bcbdc49f4cfbd97441f8725b445ce65e8
+e76630ce6f9e6b190f6570ead789d04714c9c97eab8ba997da2a1253e83b77a8  /home/mrstockholmez/worktrees/m13-bridge-e2e-sigmut/build/linux-fast/znnd
+Version:v0.0.10-alphanet-879-g078c327+fast-constants
+Go Version:go1.27.4
+Commit hash:078c327bcbdc49f4cfbd97441f8725b445ce65e8
