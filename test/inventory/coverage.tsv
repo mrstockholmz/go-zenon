@@ -454,7 +454,7 @@ rpc-method	TokenAPI.GetByOwner	E1:TK-1
 rpc-method	TokenAPI.GetByZts	E1:TK-1 E1:TK-10 E1:TK-3 E1:TK-4 E1:TK-5 E1:TK-7 E1:TK-8 E1:TK-9
 spork	AcceleratorSpork	
 spork	BridgeAndLiquiditySpork	
-spork	DynamicPlasmaSpork	E7:S-1 E7:S-2 E7:S-5 E7:S-7
+spork	DynamicPlasmaSpork	E7:S-1 E7:S-2 E7:S-3 E7:S-5 E7:S-7
 spork	EmbeddedRefundSpork	E7:S-1 E7:S-2 E7:S-5
 spork	EpochRewardTermsSpork	E7:S-1 E7:S-2 E7:S-5 E7:S-7
 spork	HtlcSpork	

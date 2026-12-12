@@ -320,3 +320,280 @@ func TestSporkStagedEnforcement(t *testing.T) {
 		}
 	})
 }
+
+// TestSporkOfflineAcrossEnforcement covers TEST-PLAN.md S-3 on the staged
+// genesis: a node stopped before DynamicPlasmaSpork's enforcement height syncs
+// through that height when it starts again. This is a separate, non-parallel
+// case so the all-five-node S-2 boundary checks above remain intact.
+//
+// Run it alone on a fresh staged devnet, after the libp2p switch at 20 but
+// positioned below Dynamic Plasma at 30:
+//
+//	E2E_MIN_HEIGHT=22 go test -count=1 -tags e2e ./test/e2e/ -run TestSporkOfflineAcrossEnforcement -timeout 15m
+//
+// E2E_RPC must select the primary RPC and E2E_ALL_RPC must publish all five
+// nodes in the order above; the local port overlay used for the other staged
+// cases provides both. E2E_DOCKER_NET names the container prefix. The observer
+// is deliberately stopped, so a failure can leave it down until the cleanup
+// starts it; the devnet itself remains usable throughout. The explicit package
+// timeout is longer than the case's own bounded waits, so cleanup runs first.
+func TestSporkOfflineAcrossEnforcement(t *testing.T) {
+	if fast {
+		t.Skip("the fast variant enforces every spork from height 0")
+	}
+	H := sporkHeights["dynamic-plasma"]
+	libp2pH := sporkHeights["libp2p"]
+	if H != 30 || libp2pH != 20 {
+		t.Skipf("needs the staged genesis: dynamic-plasma/libp2p at 30/20, this chain has %d/%d", H, libp2pH)
+	}
+
+	t.Run("S-3_offline_across_dynamic_plasma", func(t *testing.T) {
+		cover(t, "E7", "spork", "DynamicPlasmaSpork")
+		allRPC := strings.Split(envOr("E2E_ALL_RPC",
+			"http://localhost:35991,http://localhost:36992,http://localhost:36993,http://localhost:36997,http://localhost:36994"), ",")
+		if len(allRPC) != 5 {
+			t.Fatalf("E2E_ALL_RPC must name pillar, pillar2, pillar3, rpc and observer; got %v", allRPC)
+		}
+		prefix := envOr("E2E_DOCKER_NET", "znnd-devnet")
+		observer := prefix + "-observer"
+		observerRPC := allRPC[4]
+		client := &http.Client{Timeout: 5 * time.Second}
+
+		rpcCall := func(url, method string, params []interface{}, result interface{}) error {
+			body, err := json.Marshal(map[string]interface{}{
+				"jsonrpc": "2.0", "id": 1, "method": method, "params": params,
+			})
+			if err != nil {
+				return err
+			}
+			resp, err := client.Post(url, "application/json", bytes.NewReader(body))
+			if err != nil {
+				return err
+			}
+			defer resp.Body.Close()
+			var envelope struct {
+				Result json.RawMessage `json:"result"`
+				Error  *struct {
+					Message string `json:"message"`
+				} `json:"error"`
+			}
+			if err := json.NewDecoder(resp.Body).Decode(&envelope); err != nil {
+				return err
+			}
+			if envelope.Error != nil {
+				return fmt.Errorf("%s: %s", method, envelope.Error.Message)
+			}
+			if len(envelope.Result) == 0 || string(envelope.Result) == "null" {
+				return fmt.Errorf("%s: response has no object result", method)
+			}
+			return json.Unmarshal(envelope.Result, result)
+		}
+
+		momentumAt := func(url string, height uint64) (types.Hash, error) {
+			var answer struct {
+				List []struct {
+					Hash   types.Hash `json:"hash"`
+					Height uint64     `json:"height"`
+				} `json:"list"`
+			}
+			if err := rpcCall(url, "ledger.getMomentumsByHeight", []interface{}{height, 1}, &answer); err != nil {
+				return types.Hash{}, err
+			}
+			if len(answer.List) != 1 || answer.List[0].Height != height {
+				return types.Hash{}, fmt.Errorf("height %d returned %+v", height, answer.List)
+			}
+			return answer.List[0].Hash, nil
+		}
+
+		frontierAt := func(url string) (types.HashHeight, error) {
+			var answer types.HashHeight
+			err := rpcCall(url, "ledger.getFrontierMomentum", []interface{}{}, &answer)
+			return answer, err
+		}
+
+		agreeAmong := func(urls []string, height uint64) types.Hash {
+			t.Helper()
+			deadline := time.Now().Add(wait)
+			var lastErr error
+			for {
+				var ref types.Hash
+				complete := true
+				for i, url := range urls {
+					got, err := momentumAt(url, height)
+					if err != nil {
+						lastErr = fmt.Errorf("%s at %d: %w", url, height, err)
+						complete = false
+						break
+					}
+					if i == 0 {
+						ref = got
+					} else if got != ref {
+						t.Fatalf("nodes disagree at height %d: %s has %s, %s has %s", height, urls[0], ref, url, got)
+					}
+				}
+				if complete {
+					return ref
+				}
+				if time.Now().After(deadline) {
+					t.Fatalf("nodes %v did not answer height %d within %v: %v", urls, height, wait, lastErr)
+				}
+				time.Sleep(2 * time.Second)
+			}
+		}
+
+		type syncState struct {
+			State         uint64 `json:"state"`
+			CurrentHeight uint64 `json:"currentHeight"`
+			TargetHeight  uint64 `json:"targetHeight"`
+		}
+		syncAt := func(url string) (syncState, error) {
+			var state syncState
+			err := rpcCall(url, "stats.syncInfo", []interface{}{}, &state)
+			return state, err
+		}
+
+		type sporkState struct {
+			Activated         bool
+			EnforcementHeight uint64
+		}
+		sporksAt := func(url string) (map[types.Hash]sporkState, error) {
+			var answer struct {
+				List []struct {
+					Id                types.Hash `json:"id"`
+					Activated         bool       `json:"activated"`
+					EnforcementHeight uint64     `json:"enforcementHeight"`
+				} `json:"list"`
+			}
+			if err := rpcCall(url, "embedded.spork.getAll", []interface{}{0, 50}, &answer); err != nil {
+				return nil, err
+			}
+			out := make(map[types.Hash]sporkState, len(answer.List))
+			for _, spork := range answer.List {
+				if _, duplicate := out[spork.Id]; duplicate {
+					return nil, fmt.Errorf("duplicate spork id %s", spork.Id)
+				}
+				out[spork.Id] = sporkState{spork.Activated, spork.EnforcementHeight}
+			}
+			return out, nil
+		}
+
+		docker := func(args ...string) (string, error) {
+			out, err := exec.Command("docker", args...).CombinedOutput()
+			return strings.TrimSpace(string(out)), err
+		}
+		observerRunning := func() (bool, error) {
+			out, err := docker("inspect", "-f", "{{.State.Running}}", observer)
+			if err != nil {
+				return false, fmt.Errorf("docker inspect %s: %v (%s)", observer, err, out)
+			}
+			switch out {
+			case "true":
+				return true, nil
+			case "false":
+				return false, nil
+			default:
+				return false, fmt.Errorf("unexpected running state %q", out)
+			}
+		}
+
+		before, err := net.Frontier()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if before.Height <= libp2pH || before.Height > H-3 {
+			t.Skipf("run positioned in (%d, %d]: frontier is %d (set E2E_MIN_HEIGHT=22)", libp2pH, H-3, before.Height)
+		}
+		observerBefore, err := frontierAt(observerRPC)
+		if err != nil {
+			t.Fatalf("observer frontier before stop: %v", err)
+		}
+		if observerBefore.Height > H-2 || observerBefore.Height != before.Height {
+			t.Skipf("observer/primary frontiers %d/%d are not safely below %d", observerBefore.Height, before.Height, H)
+		}
+		if got := agreeAmong(allRPC, before.Height); got != before.Hash {
+			t.Fatalf("initial primary hash %s does not match the five-node hash %s at %d", before.Hash, got, before.Height)
+		}
+
+		if out, err := docker("stop", observer); err != nil {
+			t.Fatalf("stop %s: %v (%s)", observer, err, out)
+		}
+		stopped := true
+		t.Cleanup(func() {
+			if stopped {
+				_, _ = docker("start", observer)
+			}
+		})
+		if running, err := observerRunning(); err != nil || running {
+			t.Fatalf("observer running after docker stop: %v (err %v)", running, err)
+		}
+		stoppedAt, err := net.Frontier()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stoppedAt.Height >= H {
+			t.Skipf("observer stopped too late: network frontier %d is not below enforcement height %d", stoppedAt.Height, H)
+		}
+		t.Logf("observer stopped with local/network heights %d/%d; keeping it offline across Dynamic Plasma enforcement at %d", observerBefore.Height, stoppedAt.Height, H)
+
+		if err := net.WaitHeight(H+2, 10*time.Minute); err != nil {
+			t.Fatal(err)
+		}
+		for _, height := range []uint64{H - 1, H, H + 1} {
+			agreeAmong(allRPC[:4], height)
+		}
+		if running, err := observerRunning(); err != nil || running {
+			t.Fatalf("observer did not stay offline across %d: running=%v (err %v)", H, running, err)
+		}
+
+		if out, err := docker("start", observer); err != nil {
+			t.Fatalf("restart %s: %v (%s)", observer, err, out)
+		}
+		stopped = false
+		deadline := time.Now().Add(5 * time.Minute)
+		var lastSync syncState
+		var lastSyncErr error
+		for {
+			lastSync, lastSyncErr = syncAt(observerRPC)
+			if lastSyncErr == nil && lastSync.State == 2 &&
+				lastSync.CurrentHeight == lastSync.TargetHeight && lastSync.CurrentHeight >= H+2 {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("observer did not sync through height %d within %v: state=%+v err=%v", H, 5*time.Minute, lastSync, lastSyncErr)
+			}
+			time.Sleep(2 * time.Second)
+		}
+		t.Logf("observer recovered at height %d (target %d, sync state %d)", lastSync.CurrentHeight, lastSync.TargetHeight, lastSync.State)
+
+		frontier, err := net.Frontier()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, height := range []uint64{H - 1, H, H + 1, frontier.Height} {
+			got := agreeAmong(allRPC, height)
+			if canonical, err := momentumAt(allRPC[0], height); err != nil || got != canonical {
+				t.Fatalf("canonical hash mismatch at %d: agreed %s, pillar %s (err %v)", height, got, canonical, err)
+			}
+		}
+		wantSporks, err := sporksAt(allRPC[0])
+		if err != nil {
+			t.Fatalf("reference spork table: %v", err)
+		}
+		gotSporks, err := sporksAt(observerRPC)
+		if err != nil {
+			t.Fatalf("observer spork table: %v", err)
+		}
+		wantDynamic, ok := wantSporks[types.DynamicPlasmaSpork.SporkId]
+		if len(wantSporks) == 0 || !ok || !wantDynamic.Activated || wantDynamic.EnforcementHeight != H {
+			t.Fatalf("reference spork table does not contain Dynamic Plasma activated at %d: %+v", H, wantSporks)
+		}
+		if len(gotSporks) != len(wantSporks) {
+			t.Errorf("observer spork count %d, want %d", len(gotSporks), len(wantSporks))
+		}
+		for id, want := range wantSporks {
+			if got, ok := gotSporks[id]; !ok || got != want {
+				t.Errorf("observer spork %s = %+v (present %v), want %+v", id, got, ok, want)
+			}
+		}
+	})
+}
