@@ -329,7 +329,7 @@ func TestSporkStagedEnforcement(t *testing.T) {
 // Run it alone on a fresh staged devnet, after the libp2p switch at 20 but
 // positioned below Dynamic Plasma at 30:
 //
-//	E2E_MIN_HEIGHT=22 go test -count=1 -tags e2e ./test/e2e/ -run TestSporkOfflineAcrossEnforcement -timeout 15m
+//	E2E_MIN_HEIGHT=22 go test -count=1 -tags e2e ./test/e2e/ -run TestSporkOfflineAcrossEnforcement -timeout 60m
 //
 // E2E_RPC must select the primary RPC and E2E_ALL_RPC must publish all five
 // nodes in the order above; the local port overlay used for the other staged
@@ -503,15 +503,23 @@ func TestSporkOfflineAcrossEnforcement(t *testing.T) {
 		if before.Height <= libp2pH || before.Height > H-3 {
 			t.Skipf("run positioned in (%d, %d]: frontier is %d (set E2E_MIN_HEIGHT=22)", libp2pH, H-3, before.Height)
 		}
+		if got := agreeAmong(allRPC, before.Height); got != before.Hash {
+			t.Fatalf("initial primary hash %s does not match the five-node hash %s at %d", before.Hash, got, before.Height)
+		}
+
+		// The agreement check above may have waited for a lagging node. Refresh
+		// both samples after that wait so the offline window starts at the
+		// observer's actual pre-stop frontier, not at a stale test-start sample.
+		before, err = net.Frontier()
+		if err != nil {
+			t.Fatal(err)
+		}
 		observerBefore, err := frontierAt(observerRPC)
 		if err != nil {
 			t.Fatalf("observer frontier before stop: %v", err)
 		}
-		if observerBefore.Height > H-2 || observerBefore.Height != before.Height {
+		if before.Height > H-2 || observerBefore.Height > H-2 || observerBefore.Height != before.Height {
 			t.Skipf("observer/primary frontiers %d/%d are not safely below %d", observerBefore.Height, before.Height, H)
-		}
-		if got := agreeAmong(allRPC, before.Height); got != before.Hash {
-			t.Fatalf("initial primary hash %s does not match the five-node hash %s at %d", before.Hash, got, before.Height)
 		}
 
 		if out, err := docker("stop", observer); err != nil {
