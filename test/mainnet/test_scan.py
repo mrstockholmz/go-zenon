@@ -582,5 +582,87 @@ class ScanBlocksDifficultyThresholds(unittest.TestCase):
         self.assertEqual(summary["findings"], 1)
 
 
+class DifficultyWireValidation(unittest.TestCase):
+    def _scan(self, value, omit=False):
+        block = make_plain_block("d-wire")
+        if omit:
+            del block["difficulty"]
+        else:
+            block["difficulty"] = value
+        pages = {2: {"momentum": {"height": 2, "hash": "mh2"}, "blocks": [block]}}
+        info = {"decompressedTssECDSAPubKey": uncompressed_b64(SECP256K1_GX, SECP256K1_GY)}
+        return run_scan_blocks(pages, info)
+
+    def test_missing_null_negative_and_overflow_fail_integrity(self):
+        for value, omit in ((None, True), (None, False), (-1, False), (2**64, False)):
+            with self.subTest(value=value, omit=omit):
+                (_, _, findings, ok), records = self._scan(value, omit)
+                self.assertFalse(ok)
+                self.assertEqual(findings, 0)
+                summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
+                self.assertEqual(summary["status"], "FAIL")
+                self.assertEqual(summary["parseFailures"], 1)
+
+    def test_maximum_uint64_is_valid_and_listed_as_a_finding(self):
+        (_, _, findings, ok), records = self._scan(2**64 - 1)
+        self.assertTrue(ok)
+        self.assertEqual(findings, 1)
+        summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
+        self.assertEqual(summary["status"], "PASS")
+        self.assertEqual(summary["maxDifficulty"], 2**64 - 1)
+        self.assertEqual(summary["parseFailures"], 0)
+
+
+class RpcEnvelopeValidation(unittest.TestCase):
+    def test_error_null_is_not_an_rpc_error_answer(self):
+        payload = io.BytesIO(b'{"jsonrpc":"2.0","id":1,"error":null}')
+        with mock.patch.object(scan.urllib.request, "urlopen", return_value=payload), \
+                mock.patch.object(scan.time, "sleep"), self.assertRaises(ValueError):
+            scan.rpc("http://mock", "ledger.getFrontierMomentum", retries=1)
+
+
+class HeaderHashValidation(unittest.TestCase):
+    HASHES = ["aa" * 32, "bb" * 32, "cc" * 32]
+
+    def _walk(self, missing_at=None):
+        entries = []
+        for i, height in enumerate((2, 3, 4)):
+            entries.append({
+                "height": height,
+                "hash": None if i == missing_at else self.HASHES[i],
+                "previousHash": "00" * 32 if i == 0 else self.HASHES[i - 1],
+            })
+
+        def fake_rpc(_endpoint, method, params=None):
+            self.assertEqual(method, "ledger.getMomentumsByHeight")
+            start, count = params
+            self.assertEqual((start, count), (2, 3))
+            return {"list": entries}
+
+        buf = io.StringIO()
+        with mock.patch.object(scan, "rpc", side_effect=fake_rpc):
+            read, breaks, ok = scan.scan_headers("http://mock", 2, 4, buf)
+        records = [json.loads(line) for line in buf.getvalue().splitlines()]
+        return read, breaks, ok, records[-1]
+
+    def test_missing_intermediate_hash_fails_the_scan(self):
+        _read, breaks, ok, summary = self._walk(missing_at=1)
+        self.assertFalse(ok)
+        self.assertEqual(summary["status"], "FAIL")
+        self.assertTrue(any(b.get("detail") == "missing or invalid momentum hash"
+                            and b.get("atHeight") == 3 for b in breaks))
+
+    def test_missing_terminal_hash_fails_the_scan(self):
+        _read, _breaks, ok, summary = self._walk(missing_at=2)
+        self.assertFalse(ok)
+        self.assertEqual(summary["status"], "FAIL")
+
+    def test_complete_hash_chain_still_passes(self):
+        read, breaks, ok, summary = self._walk()
+        self.assertTrue(ok)
+        self.assertEqual((read, breaks), (3, []))
+        self.assertEqual(summary["status"], "PASS")
+
+
 if __name__ == "__main__":
     unittest.main()

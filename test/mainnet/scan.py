@@ -102,8 +102,18 @@ def rpc(endpoint, method, params=None, timeout=120, retries=3):
                                          headers={"Content-Type": "application/json"})
             resp = urllib.request.urlopen(req, timeout=timeout)
             data = json.loads(resp.read())
+            if not isinstance(data, dict):
+                raise ValueError(f"{method}: malformed JSON-RPC envelope")
             if "error" in data:
-                raise RuntimeError(f"{method}: {data['error']}")
+                err = data["error"]
+                if (not isinstance(err, dict)
+                        or not isinstance(err.get("code"), int)
+                        or isinstance(err.get("code"), bool)
+                        or not isinstance(err.get("message"), str)):
+                    raise ValueError(f"{method}: malformed JSON-RPC error object")
+                raise RuntimeError(f"{method}: {err}")
+            if "result" not in data:
+                raise ValueError(f"{method}: JSON-RPC answer has neither result nor error")
             return data["result"]
         except RuntimeError:
             raise
@@ -143,6 +153,19 @@ def gate(endpoint):
                          f"{h.get('hash')}, expected {MAINNET_GENESIS_MOMENTUM}")
 
 
+def require_hash(value):
+    """A 32-byte hexadecimal momentum hash, never missing link evidence."""
+    if not isinstance(value, str):
+        return False
+    text = value.removeprefix("0x")
+    if len(text) != 64:
+        return False
+    try:
+        return len(bytes.fromhex(text)) == 32
+    except ValueError:
+        return False
+
+
 def scan_headers(endpoint, from_h, to_h, fh):
     """Walk momentum headers from_h..to_h in pages.  Every returned entry
     must be exactly the expected height (from_h + i), and each page's first
@@ -162,6 +185,11 @@ def scan_headers(endpoint, from_h, to_h, fh):
             short = True
             break
         for i, m in enumerate(page):
+            if not require_hash(m.get("hash")):
+                link_breaks.append({"detail": "missing or invalid momentum hash",
+                                    "atHeight": m.get("height"),
+                                    "expectedHeight": h + i,
+                                    "hash": m.get("hash")})
             if m.get("height") != h + i:
                 # A duplicated or reordered height passes a count+link
                 # check; require the exact sequence instead.
@@ -393,7 +421,13 @@ def scan_blocks(endpoint, from_h, to_h, fh):
             for b in e.get("blocks") or []:
                 blocks_read += 1
                 try:
-                    bdiff = int(b.get("difficulty", "0") or 0)
+                    wire_difficulty = b.get("difficulty")
+                    if (not isinstance(wire_difficulty, (str, int))
+                            or isinstance(wire_difficulty, bool)):
+                        raise ValueError("missing or non-integral difficulty")
+                    bdiff = int(wire_difficulty)
+                    if not 0 <= bdiff < 2**64:
+                        raise ValueError("difficulty outside uint64")
                 except (ValueError, TypeError):
                     bdiff = 0
                     parse_failures += 1

@@ -14,7 +14,11 @@ mainnet host). Both tools:
 - emit one JSON line per comparison/finding (JSONL), a final summary by case
   id, and the go-zenon commit the tool runs from (`-dirty` appended unless
   the tree is clean, so a run is attributable to the code that produced it),
-- retry transport-level failures (a node under sync can drop connections),
+- retry transport-level failures (a node under sync can drop connections);
+  malformed JSON-RPC envelopes (including a null/non-object `error`, an error
+  without an integer code and string message, or an answer with neither
+  `result` nor `error`) follow that retry path and can never compare as equal
+  RPC-error answers,
 - write to a unique `tempfile.mkdtemp` directory when `--out` is not given
   (removed after the results are echoed to stdout), so concurrent slices
   cannot clobber each other.
@@ -52,7 +56,11 @@ the sample manifest goes to `results.jsonl.sample.jsonl`.)
   digest as a big-endian integer `n` name the momentum at `1 + (n mod S)`;
   the address of each account block in those momentums is collected until
   exactly `--addr-count` distinct ones (the momentum that reaches the count
-  is not read further). The manifest — address, the height it was found at,
+  is not read further). Every sampled read must return exactly one momentum
+  for the requested height; an empty or wrong-height answer aborts the run
+  rather than silently changing the deterministic sample, while a valid
+  momentum with zero account blocks remains a valid draw. The manifest —
+  address, the height it was found at,
   and the account's height and frontier block hash at sampling time — is
   written to `--sample-out`, one JSON line per address, with its sha256 in
   the log, so the sample can be checked later from any node. Account infos
@@ -65,7 +73,9 @@ the sample manifest goes to `results.jsonl.sample.jsonl`.)
   (pageSize 1000). Paged getters keep the top-level fields next to `list`
   (`count`, `qsrAmount`, `totalAmount`, `totalWeightedAmount`, ...) from the
   first page and compare them too — a disagreement there is a `FAIL` even
-  when the merged lists match.
+  when the merged lists match. Reaching the 500-page safety cap on either
+  side is `ERROR` (`paging-truncated`), never a `PASS` on matching prefixes,
+  and does not count as a completed getter comparison.
 - **M-2d** controls: self-self at height 100 (must match) and a planted
   height difference 100 vs 101 (must be detected).
 
@@ -141,8 +151,10 @@ trivially-empty answers. When the chain has no such entity the sampled
 address is used and the fallback is recorded; the resolved address book
 (slot, address, source) is logged as an `address-book` record.
 
-Frontier guards: an account-info batch or a getter result comparison counts
-only when the frontier hashes of both nodes are identical before and after
+Frontier guards: a frontier hash must be a present, 32-byte hexadecimal
+string; missing or malformed hashes are rejected instead of comparing equal.
+An account-info batch or a getter result comparison counts only when the
+frontier hashes of both nodes are identical before and after
 it. If the frontier moved, the comparison is retried up to 3 times before
 degrading to `INFO` (`frontier-moved-during-batch` / `-getter`). The pool
 re-read of a differing account-info batch is wrapped in the same check, so
@@ -182,7 +194,9 @@ M-3 reads the v0.0.10 reference node (the full-history node of #17).
 ```sh
 # hash-link walk over momentum headers 1..H (pages of 1000, verifies every
 # entry is exactly the expected height and that page boundaries chain by
-# previousHash; the walk is capped at --to and FAILs unless it reaches
+# previousHash; every entry must carry a valid 32-byte hexadecimal hash, so
+# a missing intermediate or terminal hash fails integrity instead of disabling
+# the next link check; the walk is capped at --to and FAILs unless it reaches
 # exactly --to)
 python3 test/mainnet/scan.py --node http://127.0.0.1:35997 \
     --headers --to 14661812 --out scan.jsonl
@@ -225,8 +239,10 @@ its last height reaches the request.
 Outcome policy (one policy for both #78 checks, per `docs/TEST-PLAN.md`
 M-3 "none found, or each one listed with the height where `dev` and
 v0.0.10 would disagree"): **integrity problems FAIL the scan** — short
-reads, wrong heights in a page, a difficulty or block-data field that does
-not parse, a bridge key that does not base64/ABI-decode, or a malformed
+reads, wrong heights or missing/invalid hashes in a page, a difficulty that
+is missing, non-integral or outside `0 <= difficulty < 2**64`, a block-data
+field that does not parse, a bridge key that does not base64/ABI-decode, or
+a malformed
 `getBridgeInfo` payload. **Findings are listed and counted but do not by
 themselves fail it** — an off-curve, unrecognized, or leading-zero-coordinate
 bridge key, an invalid/short live `decompressedTssECDSAPubKey`, and a

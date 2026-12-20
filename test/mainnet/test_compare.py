@@ -11,9 +11,12 @@ or through unittest discovery (`test` is also a stdlib package name, so
 
     python3 -m unittest discover -s test/mainnet -t test/mainnet -v
 """
+import io
+import json
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import compare  # noqa: E402
@@ -283,6 +286,140 @@ class ResultComparison(unittest.TestCase):
             {"result": {"count": 1, "totalAmount": "200", "list": [{"x": 1}]}})
         self.assertEqual(status, "FAIL")
         self.assertEqual(detail["firstDiff"]["path"], "totalAmount")
+
+
+class RpcEnvelopeValidation(unittest.TestCase):
+    def _call(self, payload):
+        response = io.BytesIO(json.dumps(payload).encode())
+        with mock.patch.object(compare.urllib.request, "urlopen", return_value=response), \
+                mock.patch.object(compare.time, "sleep"):
+            return compare.rpc("http://mock", "ledger.getFrontierMomentum", retries=1)
+
+    def test_malformed_answers_are_not_comparable_rpc_errors(self):
+        bad = [
+            {"jsonrpc": "2.0", "id": 1, "error": None},
+            {"jsonrpc": "2.0", "id": 1, "error": "missing"},
+            {"jsonrpc": "2.0", "id": 1, "error": {"message": "missing"}},
+            {"jsonrpc": "2.0", "id": 1},
+        ]
+        for payload in bad:
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                self._call(payload)
+
+    def test_valid_error_and_explicit_null_result_keep_their_meaning(self):
+        with self.assertRaisesRegex(RuntimeError, "-32601"):
+            self._call({"jsonrpc": "2.0", "id": 1,
+                        "error": {"code": -32601, "message": "missing"}})
+        self.assertIsNone(self._call({"jsonrpc": "2.0", "id": 1, "result": None}))
+
+
+class PagingCompletionValidation(unittest.TestCase):
+    def _observation(self, pages):
+        def fake_rpc(_endpoint, _method, _params=None, **_kwargs):
+            return pages[_params[-2]]
+
+        with mock.patch.object(compare, "MAX_PAGES", 1), \
+                mock.patch.object(compare, "rpc", side_effect=fake_rpc):
+            return compare.observe("http://mock", "embedded.token.getAll", [], True)
+
+    def test_equal_but_truncated_prefixes_are_error_not_pass(self):
+        full = {0: {"count": 3000, "list": [{}] * compare.PAGE}}
+        ref_obs, ref_meta = self._observation(full)
+        test_obs, test_meta = self._observation(full)
+        self.assertTrue(ref_meta["Truncated"])
+        self.assertTrue(test_meta["Truncated"])
+        status, detail = compare.classify_getter(
+            "embedded.token.getAll", ref_obs, test_obs)
+        self.assertEqual(status, "ERROR")
+        self.assertEqual(detail["detail"], "paging-truncated")
+
+    def test_one_sided_truncation_is_incomplete_not_a_chain_diff(self):
+        full = {0: {"count": 3000, "list": [{}] * compare.PAGE}}
+        short = {0: {"count": 2, "list": [{}, {}]}}
+        ref_obs, _ = self._observation(full)
+        test_obs, test_meta = self._observation(short)
+        self.assertNotIn("Truncated", test_meta)
+        status, detail = compare.classify_getter(
+            "embedded.token.getAll", ref_obs, test_obs)
+        self.assertEqual(status, "ERROR")
+        self.assertEqual(detail["detail"], "paging-truncated")
+
+    def test_short_terminal_page_at_the_cap_is_complete(self):
+        short = {0: {"count": 2, "list": [{}, {}]}}
+        ref_obs, ref_meta = self._observation(short)
+        test_obs, test_meta = self._observation(short)
+        self.assertNotIn("Truncated", ref_meta)
+        self.assertNotIn("Truncated", test_meta)
+        status, _ = compare.classify_getter(
+            "embedded.token.getAll", ref_obs, test_obs)
+        self.assertEqual(status, "PASS")
+
+
+class FrontierHashValidation(unittest.TestCase):
+    def test_missing_or_malformed_hash_is_rejected(self):
+        for answer in ({"height": 7}, {"height": 7, "hash": None},
+                       {"height": 7, "hash": "not-a-hash"}, {"height": 7, "hash": "ab"}):
+            with self.subTest(answer=answer), mock.patch.object(compare, "rpc", return_value=answer), \
+                    self.assertRaises(ValueError):
+                compare.frontier_hash("http://mock")
+
+    def test_valid_hash_is_returned(self):
+        answer = {"height": 7, "hash": "ab" * 32}
+        with mock.patch.object(compare, "rpc", return_value=answer):
+            self.assertEqual(compare.frontier_hash("http://mock"), "ab" * 32)
+
+
+class SampledMomentumValidation(unittest.TestCase):
+    SEED = "11" * 32
+    S = 10000
+
+    @classmethod
+    def setUpClass(cls):
+        seed = bytes.fromhex(cls.SEED)
+        cls.heights = []
+        for i in range(2):
+            digest = compare.hashlib.sha3_256(seed + i.to_bytes(8, "big")).digest()
+            cls.heights.append(1 + int.from_bytes(digest[:8], "big") % cls.S)
+        assert cls.heights[0] != cls.heights[1]
+
+    def _sample(self, pages):
+        def fake_rpc(_endpoint, method, _params=None, **_kwargs):
+            if method == "ledger.getMomentumsByHeight":
+                return {"list": [{"hash": self.SEED}]}
+            if method == "ledger.getAccountBlocksByPage":
+                return {"list": [{"height": 7, "hash": "22" * 32}]}
+            raise AssertionError(method)
+
+        with mock.patch.object(compare, "rpc", side_effect=fake_rpc), \
+                mock.patch.object(compare, "detailed",
+                                  side_effect=lambda _endpoint, h: pages[h]):
+            return compare.sample_addresses("http://test", "http://ref", self.S, 1, io.StringIO())
+
+    def test_empty_sampled_momentum_aborts_instead_of_consuming_the_draw(self):
+        pages = {
+            self.heights[0]: {"list": []},
+            self.heights[1]: {"list": [{"momentum": {"height": self.heights[1]},
+                                       "blocks": [{"address": "z1qa"}]}]},
+        }
+        with self.assertRaisesRegex(SystemExit, "sample rule"):
+            self._sample(pages)
+
+    def test_wrong_sampled_height_is_rejected(self):
+        h = self.heights[0]
+        pages = {h: {"list": [{"momentum": {"height": h + 1},
+                               "blocks": [{"address": "z1qa"}]}]}}
+        with self.assertRaisesRegex(SystemExit, "sample rule"):
+            self._sample(pages)
+
+    def test_valid_empty_momentum_remains_a_valid_draw(self):
+        pages = {
+            self.heights[0]: {"list": [{"momentum": {"height": self.heights[0]}, "blocks": []}]},
+            self.heights[1]: {"list": [{"momentum": {"height": self.heights[1]},
+                                       "blocks": [{"address": "z1qa"}]}]},
+        }
+        rows = self._sample(pages)
+        self.assertEqual(rows, [{"address": "z1qa", "foundHeight": self.heights[1],
+                                 "accountHeight": 7, "frontierBlockHash": "22" * 32}])
 
 
 if __name__ == "__main__":

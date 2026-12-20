@@ -250,8 +250,18 @@ def rpc(endpoint, method, params=None, timeout=60, retries=3):
                                          headers={"Content-Type": "application/json"})
             resp = urllib.request.urlopen(req, timeout=timeout)
             data = json.loads(resp.read())
+            if not isinstance(data, dict):
+                raise ValueError(f"{method}: malformed JSON-RPC envelope")
             if "error" in data:
-                raise RuntimeError(f"{method}: {data['error']}")
+                err = data["error"]
+                if (not isinstance(err, dict)
+                        or not isinstance(err.get("code"), int)
+                        or isinstance(err.get("code"), bool)
+                        or not isinstance(err.get("message"), str)):
+                    raise ValueError(f"{method}: malformed JSON-RPC error object")
+                raise RuntimeError(f"{method}: {err}")
+            if "result" not in data:
+                raise ValueError(f"{method}: JSON-RPC answer has neither result nor error")
             return data["result"]
         except RuntimeError:
             raise
@@ -471,6 +481,8 @@ def classify_getter(method, ref_obs, test_obs):
     Returns (status, detail).  Pure: no I/O, no clock.
 
     Rules (see README):
+      - a page-capped (truncated) answer on either side is ERROR: matching
+        prefixes do not prove that the unread suffixes agree;
       - any transport failure is ERROR, never PASS/FAIL: identical
         transport failures on both sides mean neither getter answered;
       - method-missing is classified before the one-sided-error rule:
@@ -489,6 +501,12 @@ def classify_getter(method, ref_obs, test_obs):
         EXPECTED_ITEM_ADDITIONS) is INFO, anything else FAIL with the
         first difference recorded.
     """
+    if ref_obs.get("truncated") or test_obs.get("truncated"):
+        return "ERROR", {
+            "detail": "paging-truncated",
+            "refTruncated": bool(ref_obs.get("truncated")),
+            "testTruncated": bool(test_obs.get("truncated")),
+        }
     rtrans = ref_obs.get("transportError")
     ttrans = test_obs.get("transportError")
     if rtrans is not None or ttrans is not None:
@@ -788,7 +806,12 @@ def observe(endpoint, method, fixed, paged):
             meta["Pages"] = pages
             if trunc:
                 meta["Truncated"] = True
-            return {"result": ans}, meta
+            obs = {"result": ans}
+            if trunc:
+                # A matching prefix is not a completed comparison: unread
+                # items may differ. classify_getter turns this into ERROR.
+                obs["truncated"] = True
+            return obs, meta
         return {"result": rpc(endpoint, method, fixed, timeout=180)}, meta
     except RuntimeError as e:
         return {"rpcError": str(e)}, meta
@@ -832,6 +855,17 @@ def sample_addresses(endpoint, ref, S, want, fh):
                 f"sample rule: momentum at height {h} (i={i - 1}) could not be "
                 f"read after retries: {e}. Refusing to continue with a "
                 f"skipped index.")
+        if len(page) != 1:
+            raise SystemExit(
+                f"sample rule: momentum at height {h} (i={i - 1}) returned "
+                f"{len(page)} entries instead of exactly one; refusing to "
+                f"consume a draw whose momentum could not be read.")
+        sampled_height = (page[0].get("momentum") or {}).get("height")
+        if sampled_height != h:
+            raise SystemExit(
+                f"sample rule: requested momentum at height {h} (i={i - 1}) "
+                f"but received height {sampled_height}; refusing to consume "
+                f"a draw whose momentum could not be read.")
         for e in page:
             for b in e.get("blocks") or []:
                 a = b.get("address")
@@ -854,8 +888,25 @@ def sample_addresses(endpoint, ref, S, want, fh):
     return order
 
 
+def require_hash(value):
+    """A 32-byte hexadecimal momentum hash, never None/missing evidence."""
+    if not isinstance(value, str):
+        raise ValueError("missing or non-string momentum hash")
+    text = value.removeprefix("0x")
+    try:
+        raw = bytes.fromhex(text)
+    except ValueError as exc:
+        raise ValueError(f"malformed momentum hash {value!r}") from exc
+    if len(text) != 64 or len(raw) != 32:
+        raise ValueError(f"malformed momentum hash {value!r}")
+    return value
+
+
 def frontier_hash(endpoint):
-    return rpc(endpoint, "ledger.getFrontierMomentum", timeout=30).get("hash")
+    answer = rpc(endpoint, "ledger.getFrontierMomentum", timeout=30)
+    if not isinstance(answer, dict):
+        raise ValueError("malformed getFrontierMomentum answer")
+    return require_hash(answer.get("hash"))
 
 
 def run(ref, test, args, fh):
@@ -876,6 +927,8 @@ def run(ref, test, args, fh):
 
     fr = rpc(ref, "ledger.getFrontierMomentum", timeout=30)
     ft = rpc(test, "ledger.getFrontierMomentum", timeout=30)
+    fr["hash"] = require_hash(fr.get("hash"))
+    ft["hash"] = require_hash(ft.get("hash"))
     t_frontier = ft["height"]
 
     # ---- M-2a: spork-window momentum comparisons
@@ -1040,7 +1093,12 @@ def run(ref, test, args, fh):
             status, detail = classify_getter(method, ref_obs, test_obs)
             stable = h_before[0] == h_before[1] == h_after[0] == h_after[1]
             if "result" in ref_obs and "result" in test_obs:
-                if not stable:
+                truncated = ref_obs.get("truncated") or test_obs.get("truncated")
+                if truncated:
+                    # The deterministic page cap needs no frontier retry and
+                    # a truncated prefix is not a completed comparison.
+                    pass
+                elif not stable:
                     # A result comparison across a moved frontier proves
                     # nothing; retry, and degrade to INFO after the bound.
                     # Not counted as compared: an all-frontier-moved run
@@ -1049,7 +1107,7 @@ def run(ref, test, args, fh):
                     if attempt < FRONTIER_RETRIES:
                         continue
                     status, detail = "INFO", {"detail": "frontier-moved-during-getter"}
-                else:
+                elif status != "ERROR":
                     compared_getters += 1
             # Error and missing-method outcomes are verdicts too, but they
             # do not count toward the no-getter-compared guard: a run
