@@ -288,6 +288,56 @@ class ResultComparison(unittest.TestCase):
         self.assertEqual(detail["firstDiff"]["path"], "totalAmount")
 
 
+class GetterFrontierOutcome(unittest.TestCase):
+    def test_evidence_errors_survive_unstable_frontiers(self):
+        for attempt in (1, compare.FRONTIER_RETRIES):
+            with self.subTest(attempt=attempt):
+                status, detail, retry = compare.getter_frontier_outcome(
+                    "ERROR", {"detail": "invalid-paging-evidence"}, False, attempt)
+                self.assertEqual(status, "ERROR")
+                self.assertEqual(detail["detail"], "invalid-paging-evidence")
+                self.assertFalse(retry)
+
+    def test_only_inconclusive_chain_diffs_degrade_after_retries(self):
+        status, _, retry = compare.getter_frontier_outcome(
+            "FAIL", {"detail": "result-differs"}, False, 1)
+        self.assertEqual(status, "FAIL")
+        self.assertTrue(retry)
+        status, detail, retry = compare.getter_frontier_outcome(
+            "FAIL", {"detail": "result-differs"}, False,
+            compare.FRONTIER_RETRIES)
+        self.assertEqual(status, "INFO")
+        self.assertEqual(detail["detail"], "frontier-moved-during-getter")
+        self.assertFalse(retry)
+        status, _, retry = compare.getter_frontier_outcome(
+            "PASS", {}, True, 1)
+        self.assertEqual(status, "PASS")
+        self.assertFalse(retry)
+
+
+class PlasmaPoolComparison(unittest.TestCase):
+    def test_pool_only_current_plasma_difference_is_info(self):
+        ref = {"currentPlasma": 100, "maxPlasma": 100, "qsrAmount": "1"}
+        test = {"currentPlasma": 90, "maxPlasma": 100, "qsrAmount": "1"}
+        status, detail = compare.classify_getter(
+            "embedded.plasma.get", {"result": ref}, {"result": test})
+        self.assertEqual(status, "INFO")
+        self.assertEqual(detail["detail"], "node-local-pool-field")
+        self.assertEqual(detail["fields"], ["currentPlasma"])
+
+    def test_confirmed_plasma_fields_and_missing_wire_keys_still_fail(self):
+        ref = {"currentPlasma": 100, "maxPlasma": 100, "qsrAmount": "1"}
+        for test in (
+            {"currentPlasma": 90, "maxPlasma": 101, "qsrAmount": "1"},
+            {"currentPlasma": 90, "maxPlasma": 100, "qsrAmount": "2"},
+            {"maxPlasma": 100, "qsrAmount": "1"},
+        ):
+            with self.subTest(test=test):
+                status, _ = compare.classify_getter(
+                    "embedded.plasma.get", {"result": ref}, {"result": test})
+                self.assertEqual(status, "FAIL")
+
+
 class RpcEnvelopeValidation(unittest.TestCase):
     def _call(self, payload):
         response = io.BytesIO(json.dumps(payload).encode())
@@ -354,6 +404,27 @@ class PagingCompletionValidation(unittest.TestCase):
             "embedded.token.getAll", ref_obs, test_obs)
         self.assertEqual(status, "PASS")
 
+    def test_short_page_before_declared_count_is_incomplete(self):
+        incomplete = {0: {"count": 1, "list": []}}
+        ref_obs, ref_meta = self._observation(incomplete)
+        test_obs, test_meta = self._observation(incomplete)
+        self.assertEqual(ref_meta["Invalid"], "short-page-before-count")
+        self.assertEqual(test_meta["Invalid"], "short-page-before-count")
+        status, detail = compare.classify_getter(
+            "embedded.token.getAll", ref_obs, test_obs)
+        self.assertEqual(status, "ERROR")
+        self.assertEqual(detail["detail"], "invalid-paging-evidence")
+
+    def test_empty_page_with_zero_count_is_complete(self):
+        empty = {0: {"count": 0, "list": []}}
+        ref_obs, ref_meta = self._observation(empty)
+        test_obs, test_meta = self._observation(empty)
+        self.assertNotIn("Invalid", ref_meta)
+        self.assertNotIn("Invalid", test_meta)
+        status, _ = compare.classify_getter(
+            "embedded.token.getAll", ref_obs, test_obs)
+        self.assertEqual(status, "PASS")
+
 
 class FrontierHashValidation(unittest.TestCase):
     def test_missing_or_malformed_hash_is_rejected(self):
@@ -369,6 +440,38 @@ class FrontierHashValidation(unittest.TestCase):
             self.assertEqual(compare.frontier_hash("http://mock"), "ab" * 32)
 
 
+class MomentumAnswerValidation(unittest.TestCase):
+    def _answer(self, height, entries=1):
+        row = {"momentum": {"height": height, "hash": "11" * 32,
+                            "changesHash": "22" * 32, "version": 1,
+                            "chainIdentifier": 1}, "blocks": []}
+        return {"list": [row for _ in range(entries)]}
+
+    def test_valid_exact_momentum_at_requested_height_passes(self):
+        status, _ = compare.compare_momentum_answer(
+            self._answer(7), self._answer(7), expected_height=7)
+        self.assertEqual(status, "PASS")
+
+    def test_one_sided_availability_mismatch_remains_a_chain_failure(self):
+        status, detail = compare.compare_momentum_answer(
+            {"list": []}, self._answer(7), expected_height=7)
+        self.assertEqual(status, "FAIL")
+        self.assertEqual(detail["detail"], "momentum-availability-mismatch")
+
+    def test_wrong_or_multiple_momenta_are_incomplete_evidence(self):
+        cases = (
+            (self._answer(8), self._answer(8)),
+            (self._answer(7, entries=2), self._answer(7, entries=2)),
+            ({"list": []}, {"list": []}),
+        )
+        for ref, test in cases:
+            with self.subTest(ref=ref, test=test):
+                status, detail = compare.compare_momentum_answer(
+                    ref, test, expected_height=7)
+                self.assertEqual(status, "ERROR")
+                self.assertEqual(detail["detail"], "invalid-momentum-evidence")
+
+
 class SampledMomentumValidation(unittest.TestCase):
     SEED = "11" * 32
     S = 10000
@@ -382,10 +485,12 @@ class SampledMomentumValidation(unittest.TestCase):
             cls.heights.append(1 + int.from_bytes(digest[:8], "big") % cls.S)
         assert cls.heights[0] != cls.heights[1]
 
-    def _sample(self, pages):
-        def fake_rpc(_endpoint, method, _params=None, **_kwargs):
+    def _sample(self, pages, seed_page=None, ref_seed_page=None):
+        def fake_rpc(endpoint, method, _params=None, **_kwargs):
             if method == "ledger.getMomentumsByHeight":
-                return {"list": [{"hash": self.SEED}]}
+                if endpoint == "http://ref" and ref_seed_page is not None:
+                    return ref_seed_page
+                return seed_page or {"list": [{"height": self.S, "hash": self.SEED}]}
             if method == "ledger.getAccountBlocksByPage":
                 return {"list": [{"height": 7, "hash": "22" * 32}]}
             raise AssertionError(method)
@@ -394,6 +499,19 @@ class SampledMomentumValidation(unittest.TestCase):
                 mock.patch.object(compare, "detailed",
                                   side_effect=lambda _endpoint, h: pages[h]):
             return compare.sample_addresses("http://test", "http://ref", self.S, 1, io.StringIO())
+
+    def test_wrong_or_multiple_seed_momenta_are_rejected(self):
+        h = self.heights[0]
+        pages = {h: {"list": [{"momentum": {"height": h},
+                               "blocks": [{"address": "z1qa"}]}]}}
+        bad_seed_pages = (
+            {"list": [{"height": self.S + 1, "hash": self.SEED}]},
+            {"list": [{"height": self.S, "hash": self.SEED}] * 2},
+        )
+        for seed_page in bad_seed_pages:
+            with self.subTest(seed_page=seed_page), \
+                    self.assertRaisesRegex(SystemExit, "sample rule"):
+                self._sample(pages, seed_page=seed_page)
 
     def test_empty_sampled_momentum_aborts_instead_of_consuming_the_draw(self):
         pages = {

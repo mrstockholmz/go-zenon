@@ -375,10 +375,41 @@ def first_diff(x, y, path=""):
     return {"path": path, "ref": str(x)[:120], "test": str(y)[:120]}
 
 
-def compare_momentum_answer(ref_a, test_a):
-    """Compare one getDetailedMomentumsByHeight answer.  Returns (status, detail)."""
+def compare_momentum_answer(ref_a, test_a, expected_height=None):
+    """Compare one getDetailedMomentumsByHeight answer.  Returns (status, detail).
+
+    When expected_height is given, require exactly one entry at that height on
+    both sides. Matching empty, oversized or wrong-height replies are malformed
+    evidence (ERROR), not agreement about the requested historical momentum.
+    """
     rl = ref_a.get("list") or []
     tl = test_a.get("list") or []
+    if expected_height is not None:
+        if not rl and not tl:
+            return "ERROR", {"detail": "invalid-momentum-evidence",
+                             "reason": "both replies are empty",
+                             "expectedHeight": expected_height}
+        if len(rl) == 1 and len(tl) == 1:
+            problems = []
+            for side, row in (("ref", rl[0]), ("test", tl[0])):
+                momentum = row.get("momentum") if isinstance(row, dict) else None
+                if not isinstance(momentum, dict) or momentum.get("height") != expected_height:
+                    problems.append(f"{side} height is not {expected_height}")
+                    continue
+                for field in ("hash", "changesHash"):
+                    try:
+                        require_hash(momentum.get(field))
+                    except ValueError:
+                        problems.append(f"{side} has invalid {field}")
+            if problems:
+                return "ERROR", {"detail": "invalid-momentum-evidence",
+                                 "reason": "; ".join(problems),
+                                 "expectedHeight": expected_height}
+        elif rl and tl and (len(rl) != 1 or len(tl) != 1):
+            return "ERROR", {"detail": "invalid-momentum-evidence",
+                             "reason": "expected exactly one momentum on each side",
+                             "expectedHeight": expected_height,
+                             "ref": len(rl), "test": len(tl)}
     if not rl or not tl:
         if not rl and not tl:
             return "INFO", {"detail": "no-momentum-at-height", "ref": 0, "test": 0}
@@ -481,8 +512,9 @@ def classify_getter(method, ref_obs, test_obs):
     Returns (status, detail).  Pure: no I/O, no clock.
 
     Rules (see README):
-      - a page-capped (truncated) answer on either side is ERROR: matching
-        prefixes do not prove that the unread suffixes agree;
+      - a page-capped (truncated) or short-before-declared-count (invalid)
+        answer on either side is ERROR: matching prefixes do not prove that
+        the unread suffixes agree;
       - any transport failure is ERROR, never PASS/FAIL: identical
         transport failures on both sides mean neither getter answered;
       - method-missing is classified before the one-sided-error rule:
@@ -496,11 +528,19 @@ def classify_getter(method, ref_obs, test_obs):
         in EXPECTED_ERROR_SURFACE with a matching message: an intended
         behavior change on dev, INFO with the reason;
       - results are compared after normalization (and list reordering for
-        SORT_BEFORE_COMPARE methods); an expected API addition (top-level
+        SORT_BEFORE_COMPARE methods); a plasma difference confined to
+        node-local currentPlasma is INFO, while confirmed fields still gate;
+        an expected API addition (top-level
         key in EXPECTED_API_ADDITIONS or list-item key in
         EXPECTED_ITEM_ADDITIONS) is INFO, anything else FAIL with the
         first difference recorded.
     """
+    if ref_obs.get("invalid") or test_obs.get("invalid"):
+        return "ERROR", {
+            "detail": "invalid-paging-evidence",
+            "refInvalid": ref_obs.get("invalid"),
+            "testInvalid": test_obs.get("invalid"),
+        }
     if ref_obs.get("truncated") or test_obs.get("truncated"):
         return "ERROR", {
             "detail": "paging-truncated",
@@ -567,6 +607,21 @@ def classify_getter(method, ref_obs, test_obs):
     nr, nt = normalize(rr), normalize(tt)
     if nr == nt:
         return "PASS", {}
+    if method == "embedded.plasma.get" and isinstance(nr, dict) and isinstance(nt, dict):
+        # AvailablePlasma* reads the account-pool cache, so currentPlasma
+        # includes this node's unconfirmed blocks. A stable momentum hash
+        # does not make that field chain-identical. Confirmed fused amount,
+        # max plasma and the presence of every wire field still gate.
+        nr_confirmed = {k: v for k, v in nr.items() if k != "currentPlasma"}
+        nt_confirmed = {k: v for k, v in nt.items() if k != "currentPlasma"}
+        if ("currentPlasma" in nr and "currentPlasma" in nt
+                and nr_confirmed == nt_confirmed):
+            return "INFO", {
+                "detail": "node-local-pool-field",
+                "fields": ["currentPlasma"],
+                "reason": "available plasma subtracts node-local unconfirmed "
+                          "account-pool blocks; confirmed fields are identical",
+            }
     if allowlisted_diff_only(method, nr, nt):
         extra = sorted(set(nt) - set(nr))
         return "INFO", {"detail": "expected-api-addition", "addedKeys": extra,
@@ -777,11 +832,12 @@ def build_args(tmpl, ctx):
 
 
 def page_all(endpoint, method, fixed_args):
-    """Page a list getter to the end.  Returns (answer, pages, truncated)
-    where answer is the page-0 answer with "list" replaced by the merged
-    items of all pages, so top-level fields next to "list" (count,
-    qsrAmount, totalAmount, totalWeightedAmount, ...) survive and are
-    compared too."""
+    """Page a list getter to the end.  Returns (answer, pages, truncated,
+    invalid) where answer is the page-0 answer with "list" replaced by the
+    merged items of all pages, so top-level fields next to "list" (count,
+    qsrAmount, totalAmount, totalWeightedAmount, ...) survive and are compared
+    too. invalid records a short page that cannot be terminal because its own
+    declared count says entries are missing."""
     merged = []
     top = {}
     for pi in range(MAX_PAGES):
@@ -791,9 +847,14 @@ def page_all(endpoint, method, fixed_args):
             top = {k: v for k, v in res.items() if k != "list"}
         merged.extend(items)
         count = res.get("count")
-        if len(items) < PAGE or (count is not None and len(merged) >= count):
-            return {**top, "list": merged}, pi + 1, False
-    return {**top, "list": merged}, MAX_PAGES, True
+        if len(items) < PAGE:
+            if (isinstance(count, int) and not isinstance(count, bool)
+                    and len(merged) < count):
+                return {**top, "list": merged}, pi + 1, False, "short-page-before-count"
+            return {**top, "list": merged}, pi + 1, False, None
+        if count is not None and len(merged) >= count:
+            return {**top, "list": merged}, pi + 1, False, None
+    return {**top, "list": merged}, MAX_PAGES, True, None
 
 
 def observe(endpoint, method, fixed, paged):
@@ -802,11 +863,15 @@ def observe(endpoint, method, fixed, paged):
     meta = {}
     try:
         if paged:
-            ans, pages, trunc = page_all(endpoint, method, fixed)
+            ans, pages, trunc, invalid = page_all(endpoint, method, fixed)
             meta["Pages"] = pages
             if trunc:
                 meta["Truncated"] = True
+            if invalid:
+                meta["Invalid"] = invalid
             obs = {"result": ans}
+            if invalid:
+                obs["invalid"] = invalid
             if trunc:
                 # A matching prefix is not a completed comparison: unread
                 # items may differ. classify_getter turns this into ERROR.
@@ -832,8 +897,18 @@ def sample_addresses(endpoint, ref, S, want, fh):
     account's height and frontier block hash at sampling time."""
     if S <= 0 or S % 10000 != 0:
         raise SystemExit(f"sample rule: S={S} is not a height divisible by 10,000")
-    seed_hex = rpc(endpoint, "ledger.getMomentumsByHeight", [S, 1])["list"][0]["hash"]
-    ref_seed = rpc(ref, "ledger.getMomentumsByHeight", [S, 1])["list"][0]["hash"]
+    seed_rows = rpc(endpoint, "ledger.getMomentumsByHeight", [S, 1]).get("list") or []
+    ref_seed_rows = rpc(ref, "ledger.getMomentumsByHeight", [S, 1]).get("list") or []
+    for side, rows in (("test", seed_rows), ("ref", ref_seed_rows)):
+        if len(rows) != 1 or rows[0].get("height") != S:
+            raise SystemExit(
+                f"sample rule: {side} seed at S={S} returned {len(rows)} entries "
+                "or the wrong height; refusing to derive a sample from it")
+    try:
+        seed_hex = require_hash(seed_rows[0].get("hash"))
+        ref_seed = require_hash(ref_seed_rows[0].get("hash"))
+    except ValueError as e:
+        raise SystemExit(f"sample rule: invalid seed hash at S={S}: {e}") from e
     if ref_seed != seed_hex:
         raise SystemExit(f"sample rule: seed hash mismatch at S={S} "
                          f"(ref {ref_seed} != test {seed_hex}); nodes not on one chain")
@@ -909,6 +984,20 @@ def frontier_hash(endpoint):
     return require_hash(answer.get("hash"))
 
 
+def getter_frontier_outcome(status, detail, stable, attempt):
+    """Resolve one getter attempt's frontier stability.
+
+    Returns (status, detail, retry). Deterministic evidence errors are never
+    retried into INFO. Only a chain verdict whose inputs may have changed can
+    degrade to frontier-moved INFO after the bounded retries.
+    """
+    if stable or status == "ERROR":
+        return status, detail, False
+    if attempt < FRONTIER_RETRIES:
+        return status, detail, True
+    return "INFO", {"detail": "frontier-moved-during-getter"}, False
+
+
 def run(ref, test, args, fh):
     log({"case": "header", "tool": "test/mainnet/compare.py",
          "toolCommit": tool_commit(),
@@ -938,7 +1027,8 @@ def run(ref, test, args, fh):
             r["status"] = "INFO"; r["detail"] = "test-not-synced"; r["testHeight"] = t_frontier
         else:
             try:
-                status, detail = compare_momentum_answer(detailed(ref, h), detailed(test, h))
+                status, detail = compare_momentum_answer(
+                    detailed(ref, h), detailed(test, h), expected_height=h)
                 r["status"] = status; r.update(detail)
             except Exception as e:
                 r["status"] = "ERROR"; r["error"] = str(e)[:200]
@@ -964,7 +1054,8 @@ def run(ref, test, args, fh):
         r = {"case": "M-2a", "height": fr["height"], "frontier": True}
         try:
             status, detail = compare_momentum_answer(
-                detailed(ref, fr["height"]), detailed(test, ft["height"]))
+                detailed(ref, fr["height"]), detailed(test, ft["height"]),
+                expected_height=fr["height"])
             r["status"] = status; r.update(detail)
         except Exception as e:
             r["status"] = "ERROR"; r["error"] = str(e)[:200]
@@ -1098,17 +1189,16 @@ def run(ref, test, args, fh):
                     # The deterministic page cap needs no frontier retry and
                     # a truncated prefix is not a completed comparison.
                     pass
-                elif not stable:
+                else:
                     # A result comparison across a moved frontier proves
-                    # nothing; retry, and degrade to INFO after the bound.
-                    # Not counted as compared: an all-frontier-moved run
-                    # must not pass as exit 0 (see the no-getter-compared
-                    # ERROR).
-                    if attempt < FRONTIER_RETRIES:
+                    # nothing; only inconclusive chain verdicts may degrade
+                    # to INFO after the bound. Evidence errors stay ERROR.
+                    status, detail, retry = getter_frontier_outcome(
+                        status, detail, stable, attempt)
+                    if retry:
                         continue
-                    status, detail = "INFO", {"detail": "frontier-moved-during-getter"}
-                elif status != "ERROR":
-                    compared_getters += 1
+                    if stable and status != "ERROR":
+                        compared_getters += 1
             # Error and missing-method outcomes are verdicts too, but they
             # do not count toward the no-getter-compared guard: a run
             # whose result-bearing getters all degraded to frontier-moved
@@ -1141,7 +1231,8 @@ def run(ref, test, args, fh):
 
     # ---- M-2d: controls
     try:
-        s, d = compare_momentum_answer(detailed(ref, 100), detailed(ref, 100))
+        s, d = compare_momentum_answer(
+            detailed(ref, 100), detailed(ref, 100), expected_height=100)
         log({"case": "M-2d", "control": "self-self", "height": 100, "status": s, **d}, fh)
     except Exception as e:
         log({"case": "M-2d", "control": "self-self", "status": "ERROR",

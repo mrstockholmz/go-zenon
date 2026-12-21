@@ -453,7 +453,12 @@ def scan_blocks(endpoint, from_h, to_h, fh):
                 data = b.get("data") or ""
                 raw = b""
                 try:
-                    raw = base64.b64decode(data)
+                    # Match Go's base64.StdEncoding.DecodeString: CR/LF are
+                    # ignored, but other non-alphabet bytes are not silently
+                    # discarded. Otherwise malformed evidence could decode to
+                    # a valid call (or to empty data) and pass the scan.
+                    raw = base64.b64decode(
+                        data.replace("\r", "").replace("\n", ""), validate=True)
                 except Exception:
                     parse_failures += 1
                 if (raw[:4] == BRIDGE_KEY_SELECTOR
@@ -463,7 +468,7 @@ def scan_blocks(endpoint, from_h, to_h, fh):
                     key_status = "not-decodable"
                     short_coord = False
                     leading_zero = None
-                    if key_b64:
+                    if key_b64 is not None:
                         try:
                             # Match Go's base64.StdEncoding.DecodeString, which
                             # ignores CR and LF while rejecting other non-base64 bytes.
@@ -492,8 +497,8 @@ def scan_blocks(endpoint, from_h, to_h, fh):
                                         "address": b.get("address"),
                                         "blockHash": b.get("hash"),
                                         "selector": BRIDGE_KEY_SELECTOR.hex(),
-                                        "pubKeySha256": key_b64 and
-                                            hashlib.sha256(key_b64).hexdigest()[:16],
+                                        "pubKeySha256": (hashlib.sha256(key_b64).hexdigest()[:16]
+                                                         if key_b64 is not None else None),
                                         "keyCheck": key_status,
                                         "shortCoord": short_coord,
                                         "leadingZeroCoord": leading_zero})

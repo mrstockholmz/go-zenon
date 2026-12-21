@@ -346,6 +346,25 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
         self.assertEqual(summary["shortCoordKeys"], 0)
         self.assertEqual(summary["findings"], 2)
 
+    def test_empty_bridge_key_is_an_unexpected_format_not_parse_failure(self):
+        pages = {
+            2: {
+                "momentum": {"height": 2, "hash": "mh2"},
+                "blocks": [make_bridge_key_block("", "b-empty-key")],
+            }
+        }
+        (_, _, findings, ok), records = run_scan_blocks(
+            pages, self._valid_bridge_info(), from_h=2, to_h=2
+        )
+        self.assertTrue(ok)
+        self.assertEqual(findings, 1)
+        by_hash = {r["blockHash"]: r for r in records if r["case"] == "M-3-bridgeKey"}
+        self.assertEqual(by_hash["b-empty-key"]["keyCheck"], "unexpected-key-format")
+        summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
+        self.assertEqual(summary["status"], "PASS")
+        self.assertEqual(summary["unexpectedKeyFormats"], 1)
+        self.assertEqual(summary["parseFailures"], 0)
+
     def test_non_base64_bridge_key_is_parse_failure(self):
         pages = {
             2: {
@@ -383,6 +402,39 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
         summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
         self.assertEqual(summary["status"], "PASS")
         self.assertEqual(summary["parseFailures"], 0)
+
+
+class ScanBlocksDataValidation(unittest.TestCase):
+    def test_non_alphabet_bytes_in_block_data_fail_integrity(self):
+        block = make_bridge_key_block(VALID_COMPRESSED_B64, "b-bad-outer-data")
+        encoded = block["data"]
+        block["data"] = encoded[:12] + "!!!" + encoded[12:]
+        pages = {2: {"momentum": {"height": 2, "hash": "mh2"},
+                     "blocks": [block]}}
+        info = {"decompressedTssECDSAPubKey": uncompressed_b64(
+            SECP256K1_GX, SECP256K1_GY)}
+        (_, _, findings, ok), records = run_scan_blocks(pages, info)
+        self.assertFalse(ok)
+        self.assertEqual(findings, 0)
+        summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
+        self.assertEqual(summary["status"], "FAIL")
+        self.assertEqual(summary["parseFailures"], 1)
+
+    def test_crlf_in_outer_block_data_matches_go_decoder(self):
+        block = make_bridge_key_block(VALID_COMPRESSED_B64, "b-outer-crlf")
+        encoded = block["data"]
+        block["data"] = encoded[:12] + "\r\n" + encoded[12:] + "\n"
+        pages = {2: {"momentum": {"height": 2, "hash": "mh2"},
+                     "blocks": [block]}}
+        info = {"decompressedTssECDSAPubKey": uncompressed_b64(
+            SECP256K1_GX, SECP256K1_GY)}
+        (_, _, findings, ok), records = run_scan_blocks(pages, info)
+        self.assertTrue(ok)
+        self.assertEqual(findings, 0)
+        summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
+        self.assertEqual(summary["status"], "PASS")
+        self.assertEqual(summary["parseFailures"], 0)
+        self.assertEqual(summary["bridgeKeySends"], 1)
 
 
 class ScanBlocksLiveBridgeKey(unittest.TestCase):

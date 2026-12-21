@@ -45,15 +45,21 @@ the sample manifest goes to `results.jsonl.sample.jsonl`.)
   hash, changes hash, every account block) at each spork activation height
   and the one before it, 4,188,198-4,188,207, 14,567,886-14,567,888, and at
   the frontier (the frontier answer runs only when the M-2b frontier hashes
-  are identical). Heights the test node has not synced to are `INFO`.
+  are identical). Heights the test node has not synced to are `INFO`. At every
+  height being compared, each side must return exactly one momentum at the
+  requested height with valid momentum/changes hashes. Matching empty,
+  oversized, wrong-height or malformed-hash replies are `ERROR`, not matching
+  evidence; a one-sided missing momentum remains a `FAIL`.
 - **M-2b**: frontier momentum hash; same height with different hash is a
   `FAIL` (split chain).
 - **M-2c**: frontier state. The 1,000-address sample is drawn by the rule
   of 0x3639/go-zenon#17: seed = the momentum hash at height `S` (the first
   height divisible by 10,000 after the test node reports sync state 2,
-  cross-checked against the reference node); for `i` = 0, 1, 2, ...,
-  `sha3-256(seed || i as 8 big-endian bytes)`, the first 8 bytes of the
-  digest as a big-endian integer `n` name the momentum at `1 + (n mod S)`;
+  cross-checked against the reference node). Each seed read must return
+  exactly one momentum at height `S` with a valid 32-byte hash. For
+  `i` = 0, 1, 2, ..., `sha3-256(seed || i as 8 big-endian bytes)`, the first
+  8 bytes of the digest as a big-endian integer `n` name the momentum at
+  `1 + (n mod S)`;
   the address of each account block in those momentums is collected until
   exactly `--addr-count` distinct ones (the momentum that reaches the count
   is not read further). Every sampled read must return exactly one momentum
@@ -74,8 +80,12 @@ the sample manifest goes to `results.jsonl.sample.jsonl`.)
   (`count`, `qsrAmount`, `totalAmount`, `totalWeightedAmount`, ...) from the
   first page and compare them too — a disagreement there is a `FAIL` even
   when the merged lists match. Reaching the 500-page safety cap on either
-  side is `ERROR` (`paging-truncated`), never a `PASS` on matching prefixes,
-  and does not count as a completed getter comparison.
+  side is `ERROR` (`paging-truncated`), never a `PASS` on matching prefixes.
+  A short page before its declared `count` is also `ERROR`
+  (`invalid-paging-evidence`); a zero-count empty page remains complete.
+  Neither incomplete form counts as a completed getter comparison, and an
+  incomplete-evidence `ERROR` is never replaced by `frontier-moved` `INFO`
+  after retries.
 - **M-2d** controls: self-self at height 100 (must match) and a planted
   height difference 100 vs 101 (must be detected).
 
@@ -166,6 +176,12 @@ error/missing-method outcomes), the run logs an `ERROR` record and exits
 non-zero — an all-INFO run cannot pass as exit 0 without having compared
 anything.
 
+`embedded.plasma.get.currentPlasma` also includes node-local unconfirmed
+account-pool blocks. If that is the only differing field, the getter is `INFO`
+(`node-local-pool-field`), not a chain `FAIL`. The confirmed `maxPlasma` and
+`qsrAmount` values and the presence of every wire field are still compared;
+any of those differences remains a `FAIL`.
+
 One known false-FAIL source is handled explicitly:
 `ledger.getAccountInfoByAddress` reads the frontier account store, which
 includes node-local unconfirmed pool blocks, so two nodes with identical
@@ -240,8 +256,9 @@ Outcome policy (one policy for both #78 checks, per `docs/TEST-PLAN.md`
 M-3 "none found, or each one listed with the height where `dev` and
 v0.0.10 would disagree"): **integrity problems FAIL the scan** — short
 reads, wrong heights or missing/invalid hashes in a page, a difficulty that
-is missing, non-integral or outside `0 <= difficulty < 2**64`, a block-data
-field that does not parse, a bridge key that does not base64/ABI-decode, or
+is missing, non-integral or outside `0 <= difficulty < 2**64`, block data
+that is not valid base64 (CR/LF are ignored like Go's decoder; other
+non-alphabet bytes are rejected), a bridge key that does not base64/ABI-decode, or
 a malformed
 `getBridgeInfo` payload. **Findings are listed and counted but do not by
 themselves fail it** — an off-curve, unrecognized, or leading-zero-coordinate
