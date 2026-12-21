@@ -15,6 +15,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -313,6 +314,44 @@ class GetterFrontierOutcome(unittest.TestCase):
             "PASS", {}, True, 1)
         self.assertEqual(status, "PASS")
         self.assertFalse(retry)
+
+
+class GetterRunEvidence(unittest.TestCase):
+    def test_invalid_paging_stays_error_through_real_run_retries(self):
+        args = compare.argparse.Namespace(
+            addr_count=0, sample_height=10000, batch_size=1, sample_out="")
+        frontier = {"height": 7, "hash": "11" * 32}
+        calls = [0]
+
+        def moving_hash(_endpoint):
+            calls[0] += 1
+            return ("aa" if calls[0] % 2 else "bb") * 32
+
+        invalid_obs = {"result": {"count": 1, "list": []},
+                       "invalid": "short-page-before-count"}
+        invalid_meta = {"Invalid": "short-page-before-count"}
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(compare, "M2A_HEIGHTS", []), \
+                mock.patch.object(compare, "GETTERS", [
+                    ("embedded.accelerator.getAll", [("page",)])]), \
+                mock.patch.object(compare, "gate"), \
+                mock.patch.object(compare, "rpc", return_value=frontier), \
+                mock.patch.object(compare, "sample_addresses", return_value=[]), \
+                mock.patch.object(compare, "frontier_hash", side_effect=moving_hash), \
+                mock.patch.object(compare, "observe",
+                                  return_value=(invalid_obs, invalid_meta)), \
+                mock.patch.object(compare, "compare_momentum_answer",
+                                  side_effect=[("PASS", {}), ("PASS", {}), ("FAIL", {})]):
+            args.sample_out = os.path.join(tmp, "sample.jsonl")
+            buf = io.StringIO()
+            compare.run("http://ref", "http://test", args, buf)
+        records = [json.loads(line) for line in buf.getvalue().splitlines()]
+        getter = [r for r in records if r.get("case") == "M-2c-getters"
+                  and r.get("method") == "embedded.accelerator.getAll"]
+        self.assertEqual(len(getter), 1)
+        self.assertEqual(getter[0]["status"], "ERROR")
+        self.assertEqual(getter[0]["detail"], "invalid-paging-evidence")
+        self.assertNotIn("attempts", getter[0])
 
 
 class PlasmaPoolComparison(unittest.TestCase):
