@@ -154,7 +154,7 @@ def gate(endpoint):
 
 
 def require_hash(value):
-    """A 32-byte hexadecimal momentum hash, never missing link evidence."""
+    """A 32-byte hexadecimal hash, never missing integrity evidence."""
     if not isinstance(value, str):
         return False
     text = value.removeprefix("0x")
@@ -402,7 +402,11 @@ def scan_blocks(endpoint, from_h, to_h, fh):
         # would pass the budget the page is short and "more" is true, and
         # the caller continues after the last returned momentum.  A short
         # page with more:true is budget-capped, not a short read.
-        more = bool(res.get("more"))
+        raw_more = res.get("more", False)
+        if not isinstance(raw_more, bool):
+            bad_pages.append({"detail": "non-boolean more field",
+                              "from": h, "got": raw_more})
+        more = raw_more is True
         if not page:
             if more:
                 bad_pages.append({"detail": "more:true with an empty page",
@@ -412,14 +416,37 @@ def scan_blocks(endpoint, from_h, to_h, fh):
             break
         for i, e in enumerate(page):
             mh = (e.get("momentum") or {}).get("height")
-            if mh != h + i:
+            if (not isinstance(mh, int) or isinstance(mh, bool)
+                    or mh != h + i):
                 bad_pages.append({"detail": "unexpected height in page",
                                   "atIndex": i, "expected": h + i, "got": mh})
         for e in page:
             m = e["momentum"]
             momentums += 1
-            for b in e.get("blocks") or []:
+            if not require_hash(m.get("hash")):
+                bad_pages.append({"detail": "missing or invalid momentum hash",
+                                  "atHeight": m.get("height"),
+                                  "hash": m.get("hash")})
+            wire_blocks = e.get("blocks")
+            if not isinstance(wire_blocks, list):
+                parse_failures += 1
+                continue
+            for b in wire_blocks:
+                if not isinstance(b, dict):
+                    parse_failures += 1
+                    continue
                 blocks_read += 1
+                if not require_hash(b.get("hash")):
+                    parse_failures += 1
+                to_address = b.get("toAddress")
+                if not isinstance(to_address, str) or not to_address:
+                    parse_failures += 1
+                    to_address = None
+                block_type = b.get("blockType")
+                if (not isinstance(block_type, int)
+                        or isinstance(block_type, bool)):
+                    parse_failures += 1
+                    block_type = None
                 try:
                     wire_difficulty = b.get("difficulty")
                     if (not isinstance(wire_difficulty, (str, int))
@@ -464,8 +491,8 @@ def scan_blocks(endpoint, from_h, to_h, fh):
                 except Exception:
                     parse_failures += 1
                 if (raw[:4] == BRIDGE_KEY_SELECTOR
-                        and b.get("toAddress") == BRIDGE_CONTRACT
-                        and b.get("blockType") == USER_SEND):
+                        and to_address == BRIDGE_CONTRACT
+                        and block_type == USER_SEND):
                     key_b64 = abi_first_string(raw)
                     key_status = "not-decodable"
                     short_coord = False
@@ -505,6 +532,7 @@ def scan_blocks(endpoint, from_h, to_h, fh):
                                         "shortCoord": short_coord,
                                         "leadingZeroCoord": leading_zero})
         if not isinstance(page[-1]["momentum"].get("height"), int) \
+                or isinstance(page[-1]["momentum"].get("height"), bool) \
                 or page[-1]["momentum"]["height"] < h:
             # No forward progress (garbage heights): the bad page above
             # already fails the scan; stop instead of looping.

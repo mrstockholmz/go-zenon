@@ -11,6 +11,7 @@ or through unittest discovery:
     python3 -m unittest discover -s test/mainnet -v
 """
 import base64
+import hashlib
 import io
 import json
 import os
@@ -59,12 +60,17 @@ def pack_change_tss_key(pub_key_bytes):
     return scan.BRIDGE_KEY_SELECTOR + head + tail1 + empty + empty
 
 
+def wire_hash(label):
+    """Deterministic valid 32-byte hashes for canned wire observations."""
+    return hashlib.sha256(label.encode()).hexdigest()
+
+
 def make_bridge_key_block(pub_key_b64, block_hash="bhash", difficulty="0"):
     if isinstance(pub_key_b64, str):
         pub_key_b64 = pub_key_b64.encode()
     payload = pack_change_tss_key(pub_key_b64)
     return {
-        "hash": block_hash,
+        "hash": wire_hash(block_hash),
         "address": "z1qsender",
         "toAddress": scan.BRIDGE_CONTRACT,
         "blockType": scan.USER_SEND,
@@ -75,7 +81,7 @@ def make_bridge_key_block(pub_key_b64, block_hash="bhash", difficulty="0"):
 
 def make_plain_block(block_hash, difficulty="0"):
     return {
-        "hash": block_hash,
+        "hash": wire_hash(block_hash),
         "address": "z1qsender",
         "toAddress": "z1qrecipient",
         "blockType": scan.USER_SEND,
@@ -274,7 +280,7 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
 
         pages = {
             2: {
-                "momentum": {"height": 2, "hash": "mh2"},
+                "momentum": {"height": 2, "hash": wire_hash("mh2")},
                 "blocks": [
                     make_bridge_key_block(VALID_COMPRESSED_B64, "b-normal"),
                     make_bridge_key_block(SHORT_X_COMPRESSED_B64, "b-short-x"),
@@ -294,21 +300,21 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
         by_hash = {
             r["blockHash"]: r for r in records if r["case"] == "M-3-bridgeKey"
         }
-        self.assertEqual(by_hash["b-normal"]["keyCheck"], "on-curve")
-        self.assertFalse(by_hash["b-normal"]["shortCoord"])
-        self.assertEqual(by_hash["b-normal"]["leadingZeroCoord"], {"x": False, "y": False})
+        self.assertEqual(by_hash[wire_hash("b-normal")]["keyCheck"], "on-curve")
+        self.assertFalse(by_hash[wire_hash("b-normal")]["shortCoord"])
+        self.assertEqual(by_hash[wire_hash("b-normal")]["leadingZeroCoord"], {"x": False, "y": False})
 
-        self.assertEqual(by_hash["b-short-x"]["keyCheck"], "on-curve")
-        self.assertTrue(by_hash["b-short-x"]["shortCoord"])
-        self.assertEqual(by_hash["b-short-x"]["leadingZeroCoord"], {"x": True, "y": False})
+        self.assertEqual(by_hash[wire_hash("b-short-x")]["keyCheck"], "on-curve")
+        self.assertTrue(by_hash[wire_hash("b-short-x")]["shortCoord"])
+        self.assertEqual(by_hash[wire_hash("b-short-x")]["leadingZeroCoord"], {"x": True, "y": False})
 
-        self.assertEqual(by_hash["b-short-y"]["keyCheck"], "on-curve")
-        self.assertTrue(by_hash["b-short-y"]["shortCoord"])
-        self.assertEqual(by_hash["b-short-y"]["leadingZeroCoord"], {"x": False, "y": True})
+        self.assertEqual(by_hash[wire_hash("b-short-y")]["keyCheck"], "on-curve")
+        self.assertTrue(by_hash[wire_hash("b-short-y")]["shortCoord"])
+        self.assertEqual(by_hash[wire_hash("b-short-y")]["leadingZeroCoord"], {"x": False, "y": True})
 
-        self.assertEqual(by_hash["b-normal-y"]["keyCheck"], "on-curve")
-        self.assertFalse(by_hash["b-normal-y"]["shortCoord"])
-        self.assertEqual(by_hash["b-normal-y"]["leadingZeroCoord"], {"x": False, "y": False})
+        self.assertEqual(by_hash[wire_hash("b-normal-y")]["keyCheck"], "on-curve")
+        self.assertFalse(by_hash[wire_hash("b-normal-y")]["shortCoord"])
+        self.assertEqual(by_hash[wire_hash("b-normal-y")]["leadingZeroCoord"], {"x": False, "y": False})
 
         summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
         self.assertEqual(summary["status"], "PASS")
@@ -323,7 +329,7 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
         bad32_b64 = base64.b64encode(b"\x02" * 32).decode()
         pages = {
             2: {
-                "momentum": {"height": 2, "hash": "mh2"},
+                "momentum": {"height": 2, "hash": wire_hash("mh2")},
                 "blocks": [
                     make_bridge_key_block(zero33_b64, "b-zero33"),
                     make_bridge_key_block(bad32_b64, "b-bad32"),
@@ -336,10 +342,10 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(findings, 2)
         by_hash = {r["blockHash"]: r for r in records if r["case"] == "M-3-bridgeKey"}
-        self.assertEqual(by_hash["b-zero33"]["keyCheck"], "OFF-CURVE")
-        self.assertFalse(by_hash["b-zero33"]["shortCoord"])
-        self.assertIsNone(by_hash["b-zero33"]["leadingZeroCoord"])
-        self.assertEqual(by_hash["b-bad32"]["keyCheck"], "unexpected-key-format")
+        self.assertEqual(by_hash[wire_hash("b-zero33")]["keyCheck"], "OFF-CURVE")
+        self.assertFalse(by_hash[wire_hash("b-zero33")]["shortCoord"])
+        self.assertIsNone(by_hash[wire_hash("b-zero33")]["leadingZeroCoord"])
+        self.assertEqual(by_hash[wire_hash("b-bad32")]["keyCheck"], "unexpected-key-format")
         summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
         self.assertEqual(summary["offCurveKeys"], 1)
         self.assertEqual(summary["unexpectedKeyFormats"], 1)
@@ -349,7 +355,7 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
     def test_empty_bridge_key_is_an_unexpected_format_not_parse_failure(self):
         pages = {
             2: {
-                "momentum": {"height": 2, "hash": "mh2"},
+                "momentum": {"height": 2, "hash": wire_hash("mh2")},
                 "blocks": [make_bridge_key_block("", "b-empty-key")],
             }
         }
@@ -359,7 +365,7 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(findings, 1)
         by_hash = {r["blockHash"]: r for r in records if r["case"] == "M-3-bridgeKey"}
-        self.assertEqual(by_hash["b-empty-key"]["keyCheck"], "unexpected-key-format")
+        self.assertEqual(by_hash[wire_hash("b-empty-key")]["keyCheck"], "unexpected-key-format")
         summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
         self.assertEqual(summary["status"], "PASS")
         self.assertEqual(summary["unexpectedKeyFormats"], 1)
@@ -368,7 +374,7 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
     def test_non_base64_bridge_key_is_parse_failure(self):
         pages = {
             2: {
-                "momentum": {"height": 2, "hash": "mh2"},
+                "momentum": {"height": 2, "hash": wire_hash("mh2")},
                 "blocks": [make_bridge_key_block("!!!not-base64!!!", "b-badb64")],
             }
         }
@@ -387,7 +393,7 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
         with_crlf = VALID_COMPRESSED_B64[:12] + "\n" + VALID_COMPRESSED_B64[12:] + "\r\n"
         pages = {
             2: {
-                "momentum": {"height": 2, "hash": "mh2"},
+                "momentum": {"height": 2, "hash": wire_hash("mh2")},
                 "blocks": [make_bridge_key_block(with_crlf, "b-crlf")],
             }
         }
@@ -397,8 +403,8 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(findings, 0)
         by_hash = {r["blockHash"]: r for r in records if r["case"] == "M-3-bridgeKey"}
-        self.assertEqual(by_hash["b-crlf"]["keyCheck"], "on-curve")
-        self.assertFalse(by_hash["b-crlf"]["shortCoord"])
+        self.assertEqual(by_hash[wire_hash("b-crlf")]["keyCheck"], "on-curve")
+        self.assertFalse(by_hash[wire_hash("b-crlf")]["shortCoord"])
         summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
         self.assertEqual(summary["status"], "PASS")
         self.assertEqual(summary["parseFailures"], 0)
@@ -425,7 +431,7 @@ class ScanBlocksDataValidation(unittest.TestCase):
                     del block["data"]
                 else:
                     block["data"] = value
-                pages = {2: {"momentum": {"height": 2, "hash": "mh2"},
+                pages = {2: {"momentum": {"height": 2, "hash": wire_hash("mh2")},
                              "blocks": [block]}}
                 (_, _, findings, ok), records = run_scan_blocks(
                     pages, self._valid_bridge_info())
@@ -436,7 +442,7 @@ class ScanBlocksDataValidation(unittest.TestCase):
                 self.assertEqual(summary["parseFailures"], 1)
 
     def test_empty_string_block_data_remains_valid(self):
-        pages = {2: {"momentum": {"height": 2, "hash": "mh2"},
+        pages = {2: {"momentum": {"height": 2, "hash": wire_hash("mh2")},
                      "blocks": [make_plain_block("b-empty-data")]}}
         (_, _, findings, ok), records = run_scan_blocks(
             pages, self._valid_bridge_info())
@@ -451,7 +457,7 @@ class ScanBlocksDataValidation(unittest.TestCase):
         block = make_bridge_key_block(VALID_COMPRESSED_B64, "b-bad-outer-data")
         encoded = block["data"]
         block["data"] = encoded[:12] + "!!!" + encoded[12:]
-        pages = {2: {"momentum": {"height": 2, "hash": "mh2"},
+        pages = {2: {"momentum": {"height": 2, "hash": wire_hash("mh2")},
                      "blocks": [block]}}
         info = {"decompressedTssECDSAPubKey": uncompressed_b64(
             SECP256K1_GX, SECP256K1_GY)}
@@ -466,7 +472,7 @@ class ScanBlocksDataValidation(unittest.TestCase):
         block = make_bridge_key_block(VALID_COMPRESSED_B64, "b-outer-crlf")
         encoded = block["data"]
         block["data"] = encoded[:12] + "\r\n" + encoded[12:] + "\n"
-        pages = {2: {"momentum": {"height": 2, "hash": "mh2"},
+        pages = {2: {"momentum": {"height": 2, "hash": wire_hash("mh2")},
                      "blocks": [block]}}
         info = {"decompressedTssECDSAPubKey": uncompressed_b64(
             SECP256K1_GX, SECP256K1_GY)}
@@ -479,9 +485,212 @@ class ScanBlocksDataValidation(unittest.TestCase):
         self.assertEqual(summary["bridgeKeySends"], 1)
 
 
+class DetailedMomentumWireValidation(unittest.TestCase):
+    def _valid_bridge_info(self):
+        return {"decompressedTssECDSAPubKey": uncompressed_b64(
+            SECP256K1_GX, SECP256K1_GY)}
+
+    def _page(self):
+        return {2: {
+            "momentum": {"height": 2, "hash": wire_hash("mh2")},
+            "blocks": [make_plain_block("wire-block")],
+        }}
+
+    def _run(self, pages, from_h=2, to_h=2):
+        return run_scan_blocks(
+            pages, self._valid_bridge_info(), from_h=from_h, to_h=to_h)
+
+    @staticmethod
+    def _summary(records):
+        return [r for r in records if r["case"] == "M-3-blocks"][-1]
+
+    def test_missing_or_non_list_blocks_fails_integrity(self):
+        invalid_values = (
+            ("missing", ...),
+            ("null", None),
+            ("boolean", False),
+            ("number", 0),
+            ("empty-string", ""),
+            ("empty-object", {}),
+            ("truthy-string", "not-a-list"),
+            ("truthy-object", {"entry": "not-a-list"}),
+        )
+        for label, value in invalid_values:
+            with self.subTest(value=label):
+                page = self._page()
+                if value is ...:
+                    del page[2]["blocks"]
+                else:
+                    page[2]["blocks"] = value
+                (_, _, findings, ok), records = self._run(page)
+                summary = self._summary(records)
+                self.assertFalse(ok)
+                self.assertEqual(findings, 0)
+                self.assertEqual(summary["status"], "FAIL")
+                self.assertEqual(summary["momentumsRead"], 1)
+                self.assertEqual(summary["accountBlocksRead"], 0)
+                self.assertEqual(summary["parseFailures"], 1)
+
+    def test_empty_blocks_list_remains_valid(self):
+        page = self._page()
+        page[2]["blocks"] = []
+        (momentums, blocks_read, findings, ok), records = self._run(page)
+        summary = self._summary(records)
+        self.assertTrue(ok)
+        self.assertEqual((momentums, blocks_read, findings), (1, 0, 0))
+        self.assertEqual(summary["status"], "PASS")
+        self.assertEqual(summary["parseFailures"], 0)
+
+    def test_non_dictionary_block_entry_fails_integrity(self):
+        for value in (None, "not-an-object", 0, []):
+            with self.subTest(value=value):
+                page = self._page()
+                page[2]["blocks"] = [value]
+                (_, _, findings, ok), records = self._run(page)
+                summary = self._summary(records)
+                self.assertFalse(ok)
+                self.assertEqual(findings, 0)
+                self.assertEqual(summary["accountBlocksRead"], 0)
+                self.assertEqual(summary["parseFailures"], 1)
+
+    def test_malformed_bridge_filter_fields_fail_integrity(self):
+        cases = []
+        for label, value in (
+            ("missing", ...), ("null", None), ("object", {}),
+            ("number", 0), ("boolean", False), ("list", []),
+        ):
+            cases.append(("toAddress", label, value))
+        for label, value in (
+            ("missing", ...), ("null", None), ("string", "2"),
+            ("boolean", False), ("list", []), ("float", 2.0),
+        ):
+            cases.append(("blockType", label, value))
+
+        for field, label, value in cases:
+            with self.subTest(field=field, value=label):
+                page = self._page()
+                block = make_bridge_key_block(VALID_COMPRESSED_B64, "filter-wire")
+                if value is ...:
+                    del block[field]
+                else:
+                    block[field] = value
+                page[2]["blocks"] = [block]
+                (_, _, findings, ok), records = self._run(page)
+                summary = self._summary(records)
+                self.assertFalse(ok)
+                self.assertEqual(findings, 0)
+                self.assertEqual(summary["status"], "FAIL")
+                self.assertEqual(summary["bridgeKeySends"], 0)
+                self.assertEqual(summary["parseFailures"], 1)
+
+    def test_valid_non_bridge_fields_remain_valid(self):
+        page = self._page()
+        block = make_bridge_key_block(VALID_COMPRESSED_B64, "not-a-bridge-send")
+        block["toAddress"] = "z1qrecipient"
+        block["blockType"] = 1
+        page[2]["blocks"] = [block]
+        (_, _, findings, ok), records = self._run(page)
+        summary = self._summary(records)
+        self.assertTrue(ok)
+        self.assertEqual(findings, 0)
+        self.assertEqual(summary["bridgeKeySends"], 0)
+        self.assertEqual(summary["parseFailures"], 0)
+
+    def test_detailed_hashes_must_be_32_byte_hex(self):
+        invalid_values = (("missing", ...), ("null", None),
+                          ("number", 0), ("short-string", "not-a-hash"))
+        for target in ("momentum", "block"):
+            for label, value in invalid_values:
+                with self.subTest(target=target, value=label):
+                    page = self._page()
+                    obj = (page[2]["momentum"] if target == "momentum"
+                           else page[2]["blocks"][0])
+                    if value is ...:
+                        del obj["hash"]
+                    else:
+                        obj["hash"] = value
+                    (_, _, findings, ok), records = self._run(page)
+                    summary = self._summary(records)
+                    self.assertFalse(ok)
+                    self.assertEqual(findings, 0)
+                    self.assertEqual(summary["status"], "FAIL")
+                    if target == "momentum":
+                        self.assertEqual(summary["badPageCount"], 1)
+                        self.assertEqual(summary["parseFailures"], 0)
+                    else:
+                        self.assertEqual(summary["badPageCount"], 0)
+                        self.assertEqual(summary["parseFailures"], 1)
+
+    def test_non_integer_intermediate_height_fails_integrity(self):
+        pages = {
+            2: {"momentum": {"height": 2.0, "hash": wire_hash("mh2")},
+                "blocks": []},
+            3: {"momentum": {"height": 3, "hash": wire_hash("mh3")},
+                "blocks": []},
+        }
+        (_, _, findings, ok), records = self._run(pages, from_h=2, to_h=3)
+        summary = self._summary(records)
+        self.assertFalse(ok)
+        self.assertEqual(findings, 0)
+        self.assertEqual(summary["status"], "FAIL")
+        self.assertEqual(summary["badPageCount"], 1)
+        self.assertEqual(summary["parseFailures"], 0)
+
+    def _run_with_first_more(self, first_more):
+        pages = {
+            2: {"momentum": {"height": 2, "hash": wire_hash("mh2")},
+                "blocks": []},
+            3: {"momentum": {"height": 3, "hash": wire_hash("mh3")},
+                "blocks": []},
+        }
+        calls = []
+
+        def fake_rpc(_endpoint, method, params=None):
+            if method == "ledger.getDetailedMomentumsByHeight":
+                calls.append(params)
+                start = params[0]
+                if start == 2:
+                    return {"list": [pages[2]], "more": first_more}
+                if start == 3:
+                    # The production RPC may omit false.
+                    return {"list": [pages[3]]}
+                raise AssertionError(f"unexpected page: {params}")
+            if method == "embedded.bridge.getBridgeInfo":
+                return self._valid_bridge_info()
+            raise AssertionError(f"unexpected RPC: {method}")
+
+        buf = io.StringIO()
+        with mock.patch.object(scan, "rpc", side_effect=fake_rpc):
+            result = scan.scan_blocks("http://mock", 2, 3, buf)
+        records = [json.loads(line) for line in buf.getvalue().splitlines()]
+        return calls, result, records
+
+    def test_non_boolean_more_fails_instead_of_continuing(self):
+        calls, (_, _, findings, ok), records = self._run_with_first_more("false")
+        summary = self._summary(records)
+        self.assertFalse(ok)
+        self.assertEqual(findings, 0)
+        self.assertEqual(calls, [[2, 2]])
+        self.assertEqual(summary["status"], "FAIL")
+        self.assertEqual(summary["badPageCount"], 1)
+        self.assertEqual(summary["shortRead"], True)
+        self.assertEqual(summary["parseFailures"], 0)
+
+    def test_true_more_allows_bounded_short_page(self):
+        calls, (_, _, findings, ok), records = self._run_with_first_more(True)
+        summary = self._summary(records)
+        self.assertTrue(ok)
+        self.assertEqual(findings, 0)
+        self.assertEqual(calls, [[2, 2], [3, 1]])
+        self.assertEqual(summary["status"], "PASS")
+        self.assertEqual(summary["badPageCount"], 0)
+        self.assertEqual(summary["shortRead"], False)
+        self.assertEqual(summary["parseFailures"], 0)
+
+
 class ScanBlocksLiveBridgeKey(unittest.TestCase):
     def _empty_page(self):
-        return {2: {"momentum": {"height": 2, "hash": "mh2"}, "blocks": []}}
+        return {2: {"momentum": {"height": 2, "hash": wire_hash("mh2")}, "blocks": []}}
 
     def test_valid_65_byte_live_key(self):
         info = {"decompressedTssECDSAPubKey": uncompressed_b64(SECP256K1_GX, SECP256K1_GY)}
@@ -625,7 +834,7 @@ class ScanBlocksDifficultyThresholds(unittest.TestCase):
     def test_difficulty_parse_failure_fails_scan(self):
         pages = {
             2: {
-                "momentum": {"height": 2, "hash": "mh2"},
+                "momentum": {"height": 2, "hash": wire_hash("mh2")},
                 "blocks": [make_plain_block("d-bad", "not-a-number")],
             }
         }
@@ -647,7 +856,7 @@ class ScanBlocksDifficultyThresholds(unittest.TestCase):
             make_plain_block("d-high-minus1", str(scan.HIGH_DIFF_THRESHOLD - 1)),
             make_plain_block("d-high-eq", str(scan.HIGH_DIFF_THRESHOLD)),
         ]
-        pages = {2: {"momentum": {"height": 2, "hash": "mh2"}, "blocks": blocks}}
+        pages = {2: {"momentum": {"height": 2, "hash": wire_hash("mh2")}, "blocks": blocks}}
         info = {"decompressedTssECDSAPubKey": uncompressed_b64(SECP256K1_GX, SECP256K1_GY)}
 
         (momentums, blocks_read, findings, ok), records = run_scan_blocks(pages, info)
@@ -658,12 +867,13 @@ class ScanBlocksDifficultyThresholds(unittest.TestCase):
         self.assertEqual(findings, 1)
 
         high_entries = [r for r in records if r["case"] == "M-3-highDifficulty"]
-        self.assertEqual([r["hash"] for r in high_entries], ["d-high-eq"])
+        self.assertEqual([r["hash"] for r in high_entries], [wire_hash("d-high-eq")])
 
         dp_entries = [r for r in records if r["case"] == "M-3-aboveDpMaxDifficulty"]
         self.assertEqual(
             [r["hash"] for r in dp_entries],
-            ["d-dp-plus1", "d-high-minus1", "d-high-eq"],
+            [wire_hash(label) for label in
+             ("d-dp-plus1", "d-high-minus1", "d-high-eq")],
         )
 
         summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
@@ -683,7 +893,7 @@ class DifficultyWireValidation(unittest.TestCase):
             del block["difficulty"]
         else:
             block["difficulty"] = value
-        pages = {2: {"momentum": {"height": 2, "hash": "mh2"}, "blocks": [block]}}
+        pages = {2: {"momentum": {"height": 2, "hash": wire_hash("mh2")}, "blocks": [block]}}
         info = {"decompressedTssECDSAPubKey": uncompressed_b64(SECP256K1_GX, SECP256K1_GY)}
         return run_scan_blocks(pages, info)
 

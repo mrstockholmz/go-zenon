@@ -250,7 +250,13 @@ node caps the answer at its 10 MB byte budget and returns fewer momentums
 with `"more": true` (dev), in which case the scan continues after the last
 returned momentum. Every returned momentum must be exactly the expected
 height: a page of heights [2..9, 11] for a 2..11 request FAILs even though
-its last height reaches the request.
+its last height reaches the request. Heights must be non-boolean integers and
+`more`, when present, must be boolean; an omitted `more` is false. Detailed
+momentums and account blocks must have 32-byte hexadecimal hashes. `blocks`
+must be a list of objects (an empty list is valid), and every block must have a
+non-empty string `toAddress` and a non-boolean integer `blockType`. Malformed
+containers or fields fail the scan instead of skipping block or bridge-key
+checks; valid non-bridge addresses and other integer block types remain valid.
 
 Outcome policy (one policy for both #78 checks, per `docs/TEST-PLAN.md`
 M-3 "none found, or each one listed with the height where `dev` and
