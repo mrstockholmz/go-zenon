@@ -257,8 +257,9 @@ M-3 "none found, or each one listed with the height where `dev` and
 v0.0.10 would disagree"): **integrity problems FAIL the scan** — short
 reads, wrong heights or missing/invalid hashes in a page, a difficulty that
 is missing, non-integral or outside `0 <= difficulty < 2**64`, block data
-that is not valid base64 (CR/LF are ignored like Go's decoder; other
-non-alphabet bytes are rejected), a bridge key that does not base64/ABI-decode, or
+that is missing, not a JSON string, or not valid base64 (CR/LF are ignored
+like Go's decoder; other non-alphabet bytes are rejected; the empty string
+remains valid), a bridge key that does not base64/ABI-decode, or
 a malformed
 `getBridgeInfo` payload. **Findings are listed and counted but do not by
 themselves fail it** — an off-curve, unrecognized, or leading-zero-coordinate

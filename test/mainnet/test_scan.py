@@ -405,6 +405,48 @@ class ScanBlocksBridgeKeys(unittest.TestCase):
 
 
 class ScanBlocksDataValidation(unittest.TestCase):
+    def _valid_bridge_info(self):
+        return {"decompressedTssECDSAPubKey": uncompressed_b64(
+            SECP256K1_GX, SECP256K1_GY)}
+
+    def test_missing_or_non_string_block_data_fails_integrity(self):
+        invalid_values = (
+            ("missing", ...),
+            ("null", None),
+            ("boolean", False),
+            ("number", 0),
+            ("list", []),
+            ("object", {}),
+        )
+        for label, value in invalid_values:
+            with self.subTest(value=label):
+                block = make_plain_block(f"b-{label}-data")
+                if value is ...:
+                    del block["data"]
+                else:
+                    block["data"] = value
+                pages = {2: {"momentum": {"height": 2, "hash": "mh2"},
+                             "blocks": [block]}}
+                (_, _, findings, ok), records = run_scan_blocks(
+                    pages, self._valid_bridge_info())
+                self.assertFalse(ok)
+                self.assertEqual(findings, 0)
+                summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
+                self.assertEqual(summary["status"], "FAIL")
+                self.assertEqual(summary["parseFailures"], 1)
+
+    def test_empty_string_block_data_remains_valid(self):
+        pages = {2: {"momentum": {"height": 2, "hash": "mh2"},
+                     "blocks": [make_plain_block("b-empty-data")]}}
+        (_, _, findings, ok), records = run_scan_blocks(
+            pages, self._valid_bridge_info())
+        self.assertTrue(ok)
+        self.assertEqual(findings, 0)
+        summary = [r for r in records if r["case"] == "M-3-blocks"][-1]
+        self.assertEqual(summary["status"], "PASS")
+        self.assertEqual(summary["accountBlocksRead"], 1)
+        self.assertEqual(summary["parseFailures"], 0)
+
     def test_non_alphabet_bytes_in_block_data_fail_integrity(self):
         block = make_bridge_key_block(VALID_COMPRESSED_B64, "b-bad-outer-data")
         encoded = block["data"]

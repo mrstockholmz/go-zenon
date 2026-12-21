@@ -450,9 +450,11 @@ def scan_blocks(endpoint, from_h, to_h, fh):
                         above_legacy_sample.append({"height": m.get("height"),
                                                     "hash": b.get("hash"),
                                                     "difficulty": b.get("difficulty")})
-                data = b.get("data") or ""
+                data = b.get("data")
                 raw = b""
                 try:
+                    if not isinstance(data, str):
+                        raise ValueError("missing or non-string block data")
                     # Match Go's base64.StdEncoding.DecodeString: CR/LF are
                     # ignored, but other non-alphabet bytes are not silently
                     # discarded. Otherwise malformed evidence could decode to
