@@ -104,6 +104,12 @@ def rpc(endpoint, method, params=None, timeout=120, retries=3):
             data = json.loads(resp.read())
             if not isinstance(data, dict):
                 raise ValueError(f"{method}: malformed JSON-RPC envelope")
+            if data.get("jsonrpc") != "2.0":
+                raise ValueError(f"{method}: JSON-RPC answer is not version 2.0")
+            if type(data.get("id")) is not int or data["id"] != 1:
+                raise ValueError(f"{method}: JSON-RPC answer has the wrong id")
+            if ("result" in data) == ("error" in data):
+                raise ValueError(f"{method}: JSON-RPC answer needs exactly one of result/error")
             if "error" in data:
                 err = data["error"]
                 if (not isinstance(err, dict)
@@ -190,19 +196,20 @@ def scan_headers(endpoint, from_h, to_h, fh):
                                     "atHeight": m.get("height"),
                                     "expectedHeight": h + i,
                                     "hash": m.get("hash")})
-            if m.get("height") != h + i:
-                # A duplicated or reordered height passes a count+link
-                # check; require the exact sequence instead.
+            height = m.get("height")
+            if type(height) is not int or height != h + i:
+                # Numeric equality must not coerce bool/float wire values into
+                # valid heights, nor accept a duplicated/reordered sequence.
                 link_breaks.append({"detail": "unexpected height in page",
                                     "atIndex": i, "expected": h + i,
-                                    "got": m.get("height")})
+                                    "got": height})
             if prev_hash is not None and m.get("previousHash") != prev_hash:
                 link_breaks.append({"atHeight": m.get("height"),
                                     "previousHash": m.get("previousHash"),
                                     "expected": prev_hash})
             prev_hash = m.get("hash")
             read += 1
-        if not isinstance(page[-1].get("height"), int) or page[-1]["height"] < h:
+        if type(page[-1].get("height")) is not int or page[-1]["height"] < h:
             # No forward progress (garbage heights): the breaks above
             # already fail the scan; stop instead of looping.
             break

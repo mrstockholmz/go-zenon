@@ -240,6 +240,14 @@ def log(line, fh):
     fh.flush()
 
 
+class RpcError(RuntimeError):
+    """A well-formed JSON-RPC error with its structured numeric code."""
+
+    def __init__(self, method, error):
+        self.code = error["code"]
+        super().__init__(f"{method}: {error}")
+
+
 def rpc(endpoint, method, params=None, timeout=60, retries=3):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method,
                        "params": params or []}).encode()
@@ -252,6 +260,12 @@ def rpc(endpoint, method, params=None, timeout=60, retries=3):
             data = json.loads(resp.read())
             if not isinstance(data, dict):
                 raise ValueError(f"{method}: malformed JSON-RPC envelope")
+            if data.get("jsonrpc") != "2.0":
+                raise ValueError(f"{method}: JSON-RPC answer is not version 2.0")
+            if type(data.get("id")) is not int or data["id"] != 1:
+                raise ValueError(f"{method}: JSON-RPC answer has the wrong id")
+            if ("result" in data) == ("error" in data):
+                raise ValueError(f"{method}: JSON-RPC answer needs exactly one of result/error")
             if "error" in data:
                 err = data["error"]
                 if (not isinstance(err, dict)
@@ -259,9 +273,7 @@ def rpc(endpoint, method, params=None, timeout=60, retries=3):
                         or isinstance(err.get("code"), bool)
                         or not isinstance(err.get("message"), str)):
                     raise ValueError(f"{method}: malformed JSON-RPC error object")
-                raise RuntimeError(f"{method}: {err}")
-            if "result" not in data:
-                raise ValueError(f"{method}: JSON-RPC answer has neither result nor error")
+                raise RpcError(method, err)
             return data["result"]
         except RuntimeError:
             raise
@@ -393,14 +405,21 @@ def compare_momentum_answer(ref_a, test_a, expected_height=None):
             problems = []
             for side, row in (("ref", rl[0]), ("test", tl[0])):
                 momentum = row.get("momentum") if isinstance(row, dict) else None
-                if not isinstance(momentum, dict) or momentum.get("height") != expected_height:
-                    problems.append(f"{side} height is not {expected_height}")
+                height = momentum.get("height") if isinstance(momentum, dict) else None
+                if (not isinstance(momentum, dict) or type(height) is not int
+                        or height != expected_height):
+                    problems.append(f"{side} height is not integer {expected_height}")
                     continue
                 for field in ("hash", "changesHash"):
                     try:
                         require_hash(momentum.get(field))
                     except ValueError:
                         problems.append(f"{side} has invalid {field}")
+                blocks = row.get("blocks")
+                if not isinstance(blocks, list):
+                    problems.append(f"{side} blocks are not a list")
+                elif any(not isinstance(block, dict) for block in blocks):
+                    problems.append(f"{side} blocks contain a non-object entry")
             if problems:
                 return "ERROR", {"detail": "invalid-momentum-evidence",
                                  "reason": "; ".join(problems),
@@ -452,13 +471,18 @@ def compare_momentum_answer(ref_a, test_a, expected_height=None):
     return ("FAIL" if diffs else "PASS"), {**out, **({"diffs": diffs} if diffs else {})}
 
 
-def is_method_missing(err):
-    """True iff the error string reports JSON-RPC method-not-found.  Only
-    the -32601 code qualifies: message substrings such as "not available"
-    or "does not exist" also appear in unrelated errors (account-state and
-    not-found messages) and would misclassify a real error as an absent
-    method."""
-    return err is not None and "-32601" in err
+def is_method_missing(err, code=None):
+    """True iff JSON-RPC method-not-found (-32601) was returned.
+
+    A structured code from a real observation is authoritative. The string
+    fallback keeps legacy canned observations compatible; new observations
+    always carry the code so unrelated messages cannot impersonate -32601.
+    """
+    if err is None:
+        return False
+    if code is not None:
+        return code == -32601
+    return "-32601" in err
 
 
 def allowlisted_diff_only(method, nr, nt):
@@ -562,7 +586,8 @@ def classify_getter(method, ref_obs, test_obs):
     terr = test_obs.get("rpcError")
     if rerr is not None or terr is not None:
         d = {"refError": (rerr or "")[:200], "testError": (terr or "")[:200]}
-        rmiss, tmiss = is_method_missing(rerr), is_method_missing(terr)
+        rmiss = is_method_missing(rerr, ref_obs.get("rpcCode"))
+        tmiss = is_method_missing(terr, test_obs.get("rpcCode"))
         if rmiss and tmiss:
             # Neither build serves the method: consistent, documented as
             # INFO rather than PASS so the missing surface stays visible.
@@ -832,28 +857,47 @@ def build_args(tmpl, ctx):
 
 
 def page_all(endpoint, method, fixed_args):
-    """Page a list getter to the end.  Returns (answer, pages, truncated,
-    invalid) where answer is the page-0 answer with "list" replaced by the
-    merged items of all pages, so top-level fields next to "list" (count,
-    qsrAmount, totalAmount, totalWeightedAmount, ...) survive and are compared
-    too. invalid records a short page that cannot be terminal because its own
-    declared count says entries are missing."""
+    """Page a list getter to the end. Returns (answer, pages, truncated,
+    invalid). The answer preserves page-0 fields next to "list" while merging
+    every page. Invalid wire shapes or inconsistent declared counts are
+    incomplete evidence, never transport errors or matching-prefix PASSes."""
     merged = []
     top = {}
+    declared_count = None
     for pi in range(MAX_PAGES):
-        res = rpc(endpoint, method, fixed_args + [pi, PAGE], timeout=180) or {}
-        items = res.get("list") or []
+        res = rpc(endpoint, method, fixed_args + [pi, PAGE], timeout=180)
+        if not isinstance(res, dict):
+            return {**top, "list": merged}, pi + 1, False, "malformed-page"
+        if "count" in res:
+            count = res["count"]
+            if type(count) is not int or count < 0:
+                return {**top, "list": merged}, pi + 1, False, "invalid-count"
+            if declared_count is not None and count != declared_count:
+                return {**top, "list": merged}, pi + 1, False, "count-changed-between-pages"
+            declared_count = count
+        if "list" not in res:
+            return {**top, "list": merged}, pi + 1, False, "missing-or-invalid-list"
+        items = res["list"]
+        if (items is None and declared_count is not None
+                and len(merged) == declared_count):
+            # v0.0.10 can marshal a nil slice as null for an empty result or
+            # expected terminal suffix. The count proves no entries remain.
+            items = []
+        if not isinstance(items, list):
+            return {**top, "list": merged}, pi + 1, False, "missing-or-invalid-list"
         if pi == 0:
             top = {k: v for k, v in res.items() if k != "list"}
         merged.extend(items)
-        count = res.get("count")
+        if len(items) > PAGE:
+            return {**top, "list": merged}, pi + 1, False, "oversized-page"
+        if declared_count is not None and len(merged) > declared_count:
+            return {**top, "list": merged}, pi + 1, False, "more-items-than-count"
         if len(items) < PAGE:
-            if (isinstance(count, int) and not isinstance(count, bool)
-                    and len(merged) < count):
+            if declared_count is not None and len(merged) < declared_count:
                 return {**top, "list": merged}, pi + 1, False, "short-page-before-count"
             return {**top, "list": merged}, pi + 1, False, None
-        if count is not None and len(merged) >= count:
-            return {**top, "list": merged}, pi + 1, False, None
+        # A full page is not terminal even at its declared count: read the
+        # next page so an undeclared suffix cannot hide behind that count.
     return {**top, "list": merged}, MAX_PAGES, True, None
 
 
@@ -879,7 +923,11 @@ def observe(endpoint, method, fixed, paged):
             return obs, meta
         return {"result": rpc(endpoint, method, fixed, timeout=180)}, meta
     except RuntimeError as e:
-        return {"rpcError": str(e)}, meta
+        obs = {"rpcError": str(e)}
+        code = getattr(e, "code", None)
+        if code is not None:
+            obs["rpcCode"] = code
+        return obs, meta
     except Exception as e:
         return {"transportError": str(e)}, meta
 
@@ -900,10 +948,12 @@ def sample_addresses(endpoint, ref, S, want, fh):
     seed_rows = rpc(endpoint, "ledger.getMomentumsByHeight", [S, 1]).get("list") or []
     ref_seed_rows = rpc(ref, "ledger.getMomentumsByHeight", [S, 1]).get("list") or []
     for side, rows in (("test", seed_rows), ("ref", ref_seed_rows)):
-        if len(rows) != 1 or rows[0].get("height") != S:
+        if (len(rows) != 1 or not isinstance(rows[0], dict)
+                or type(rows[0].get("height")) is not int
+                or rows[0].get("height") != S):
             raise SystemExit(
                 f"sample rule: {side} seed at S={S} returned {len(rows)} entries "
-                "or the wrong height; refusing to derive a sample from it")
+                "or a non-integer/wrong height; refusing to derive a sample from it")
     try:
         seed_hex = require_hash(seed_rows[0].get("hash"))
         ref_seed = require_hash(ref_seed_rows[0].get("hash"))
@@ -935,22 +985,28 @@ def sample_addresses(endpoint, ref, S, want, fh):
                 f"sample rule: momentum at height {h} (i={i - 1}) returned "
                 f"{len(page)} entries instead of exactly one; refusing to "
                 f"consume a draw whose momentum could not be read.")
-        sampled_height = (page[0].get("momentum") or {}).get("height")
-        if sampled_height != h:
+        row = page[0] if isinstance(page[0], dict) else {}
+        momentum = row.get("momentum")
+        sampled_height = (momentum.get("height") if isinstance(momentum, dict)
+                          else None)
+        if type(sampled_height) is not int or sampled_height != h:
             raise SystemExit(
                 f"sample rule: requested momentum at height {h} (i={i - 1}) "
-                f"but received height {sampled_height}; refusing to consume "
-                f"a draw whose momentum could not be read.")
-        for e in page:
-            for b in e.get("blocks") or []:
-                a = b.get("address")
-                if a and a not in seen:
-                    seen.add(a)
-                    order.append({"address": a, "foundHeight": h})
-                    if len(order) == want:
-                        break
-            if len(order) == want:
-                break
+                f"but received non-integer/wrong height {sampled_height}; "
+                "refusing to consume a draw whose momentum could not be read.")
+        blocks = row.get("blocks")
+        if (not isinstance(blocks, list)
+                or any(not isinstance(block, dict) for block in blocks)):
+            raise SystemExit(
+                f"sample rule: momentum at height {h} (i={i - 1}) has malformed "
+                "blocks; refusing to consume it as an empty or partial draw.")
+        for b in blocks:
+            a = b.get("address")
+            if a and a not in seen:
+                seen.add(a)
+                order.append({"address": a, "foundHeight": h})
+                if len(order) == want:
+                    break
     for row in order:
         page = rpc(endpoint, "ledger.getAccountBlocksByPage",
                    [row["address"], 0, 1], timeout=30).get("list") or []

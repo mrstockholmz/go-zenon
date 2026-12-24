@@ -918,19 +918,43 @@ class DifficultyWireValidation(unittest.TestCase):
 
 
 class RpcEnvelopeValidation(unittest.TestCase):
+    def _call(self, payload):
+        response = io.BytesIO(json.dumps(payload).encode())
+        with mock.patch.object(scan.urllib.request, "urlopen", return_value=response), \
+                mock.patch.object(scan.time, "sleep"):
+            return scan.rpc("http://mock", "ledger.getFrontierMomentum", retries=1)
+
     def test_error_null_is_not_an_rpc_error_answer(self):
-        payload = io.BytesIO(b'{"jsonrpc":"2.0","id":1,"error":null}')
-        with mock.patch.object(scan.urllib.request, "urlopen", return_value=payload), \
-                mock.patch.object(scan.time, "sleep"), self.assertRaises(ValueError):
-            scan.rpc("http://mock", "ledger.getFrontierMomentum", retries=1)
+        with self.assertRaises(ValueError):
+            self._call({"jsonrpc": "2.0", "id": 1, "error": None})
+
+    def test_version_id_and_single_answer_are_required(self):
+        bad = [
+            {"id": 1, "result": None},
+            {"jsonrpc": "1.0", "id": 1, "result": None},
+            {"jsonrpc": "2.0", "result": None},
+            {"jsonrpc": "2.0", "id": 2, "result": None},
+            {"jsonrpc": "2.0", "id": True, "result": None},
+            {"jsonrpc": "2.0", "id": 1, "result": None,
+             "error": {"code": -32000, "message": "boom"}},
+        ]
+        for payload in bad:
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                self._call(payload)
+
+    def test_valid_error_and_null_result_remain_valid(self):
+        with self.assertRaisesRegex(RuntimeError, "-32601"):
+            self._call({"jsonrpc": "2.0", "id": 1,
+                        "error": {"code": -32601, "message": "missing"}})
+        self.assertIsNone(self._call({"jsonrpc": "2.0", "id": 1, "result": None}))
 
 
 class HeaderHashValidation(unittest.TestCase):
     HASHES = ["aa" * 32, "bb" * 32, "cc" * 32]
 
-    def _walk(self, missing_at=None):
+    def _walk(self, missing_at=None, heights=(2, 3, 4)):
         entries = []
-        for i, height in enumerate((2, 3, 4)):
+        for i, height in enumerate(heights):
             entries.append({
                 "height": height,
                 "hash": None if i == missing_at else self.HASHES[i],
@@ -966,6 +990,13 @@ class HeaderHashValidation(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual((read, breaks), (3, []))
         self.assertEqual(summary["status"], "PASS")
+
+    def test_non_integer_intermediate_height_fails(self):
+        _read, breaks, ok, summary = self._walk(heights=(2, 3.0, 4))
+        self.assertFalse(ok)
+        self.assertEqual(summary["status"], "FAIL")
+        self.assertTrue(any(b.get("detail") == "unexpected height in page"
+                            and b.get("got") == 3.0 for b in breaks))
 
 
 if __name__ == "__main__":

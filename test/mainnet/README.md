@@ -15,10 +15,10 @@ mainnet host). Both tools:
   id, and the go-zenon commit the tool runs from (`-dirty` appended unless
   the tree is clean, so a run is attributable to the code that produced it),
 - retry transport-level failures (a node under sync can drop connections);
-  malformed JSON-RPC envelopes (including a null/non-object `error`, an error
-  without an integer code and string message, or an answer with neither
-  `result` nor `error`) follow that retry path and can never compare as equal
-  RPC-error answers,
+  malformed JSON-RPC envelopes follow that retry path and can never compare as
+  equal RPC-error answers. An answer must be JSON-RPC 2.0, echo request id `1`,
+  contain exactly one of `result`/`error` (explicit `result:null` is valid), and
+  make every error an object with a non-boolean integer code and string message,
 - write to a unique `tempfile.mkdtemp` directory when `--out` is not given
   (removed after the results are echoed to stdout), so concurrent slices
   cannot clobber each other.
@@ -47,8 +47,9 @@ the sample manifest goes to `results.jsonl.sample.jsonl`.)
   the frontier (the frontier answer runs only when the M-2b frontier hashes
   are identical). Heights the test node has not synced to are `INFO`. At every
   height being compared, each side must return exactly one momentum at the
-  requested height with valid momentum/changes hashes. Matching empty,
-  oversized, wrong-height or malformed-hash replies are `ERROR`, not matching
+  requested height with valid momentum/changes hashes. Heights must be
+  non-boolean integers and `blocks` a list of objects. Matching empty,
+  oversized, wrong-height or malformed replies are `ERROR`, not matching
   evidence; a one-sided missing momentum remains a `FAIL`.
 - **M-2b**: frontier momentum hash; same height with different hash is a
   `FAIL` (split chain).
@@ -65,7 +66,10 @@ the sample manifest goes to `results.jsonl.sample.jsonl`.)
   is not read further). Every sampled read must return exactly one momentum
   for the requested height; an empty or wrong-height answer aborts the run
   rather than silently changing the deterministic sample, while a valid
-  momentum with zero account blocks remains a valid draw. The manifest —
+  momentum with zero account blocks remains a valid draw. Seed and sampled
+  heights must be non-boolean integers; malformed block containers/entries
+  abort the sample rather than being consumed as an empty or partial draw.
+  The manifest —
   address, the height it was found at,
   and the account's height and frontier block hash at sampling time — is
   written to `--sample-out`, one JSON line per address, with its sha256 in
@@ -79,9 +83,15 @@ the sample manifest goes to `results.jsonl.sample.jsonl`.)
   (pageSize 1000). Paged getters keep the top-level fields next to `list`
   (`count`, `qsrAmount`, `totalAmount`, `totalWeightedAmount`, ...) from the
   first page and compare them too — a disagreement there is a `FAIL` even
-  when the merged lists match. Reaching the 500-page safety cap on either
-  side is `ERROR` (`paging-truncated`), never a `PASS` on matching prefixes.
-  A short page before its declared `count` is also `ERROR`
+  when the merged lists match. Every page must be an object with a real list
+  of at most `pageSize` entries; v0.0.10's `list:null` is normalized to `[]`
+  only when the declared count proves no entries remain. A present `count` must be a non-negative,
+  non-boolean integer, stable across pages and consistent with the returned
+  entries; an absent count remains supported. A full page is followed by an
+  empty-page check even when it reaches the declared count. Reaching the
+  500-page safety cap
+  on either side is `ERROR` (`paging-truncated`), never a `PASS` on matching
+  prefixes. A short page before its declared `count` is also `ERROR`
   (`invalid-paging-evidence`); a zero-count empty page remains complete.
   Neither incomplete form counts as a completed getter comparison, and an
   incomplete-evidence `ERROR` is never replaced by `frontier-moved` `INFO`
@@ -209,8 +219,9 @@ M-3 reads the v0.0.10 reference node (the full-history node of #17).
 
 ```sh
 # hash-link walk over momentum headers 1..H (pages of 1000, verifies every
-# entry is exactly the expected height and that page boundaries chain by
-# previousHash; every entry must carry a valid 32-byte hexadecimal hash, so
+# entry's height is a non-boolean integer equal to the expected height and
+# that page boundaries chain by previousHash; every entry must carry a valid
+# 32-byte hexadecimal hash, so
 # a missing intermediate or terminal hash fails integrity instead of disabling
 # the next link check; the walk is capped at --to and FAILs unless it reaches
 # exactly --to)

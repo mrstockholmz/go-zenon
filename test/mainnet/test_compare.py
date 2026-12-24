@@ -578,6 +578,257 @@ class SampledMomentumValidation(unittest.TestCase):
         self.assertEqual(rows, [{"address": "z1qa", "foundHeight": self.heights[1],
                                  "accountHeight": 7, "frontierBlockHash": "22" * 32}])
 
+    def test_non_integer_seed_height_is_rejected(self):
+        h = self.heights[0]
+        pages = {h: {"list": [{"momentum": {"height": h},
+                               "blocks": [{"address": "z1qa"}]}]}}
+        with self.assertRaisesRegex(SystemExit, "non-integer/wrong height"):
+            self._sample(pages, seed_page={"list": [{"height": float(self.S),
+                                                     "hash": self.SEED}]})
+
+    def test_non_integer_sampled_height_is_rejected(self):
+        h = self.heights[0]
+        pages = {h: {"list": [{"momentum": {"height": float(h)},
+                               "blocks": [{"address": "z1qa"}]}]}}
+        with self.assertRaisesRegex(SystemExit, "non-integer/wrong height"):
+            self._sample(pages)
+
+    def test_malformed_sampled_blocks_cannot_be_an_empty_draw(self):
+        h = self.heights[0]
+        for value in (None, False, 0, {}, "not-a-list", [None]):
+            with self.subTest(value=value), \
+                    self.assertRaisesRegex(SystemExit, "malformed blocks"):
+                self._sample({h: {"list": [{"momentum": {"height": h},
+                                           "blocks": value}]}})
+
+
+class StrictRpcEnvelopeValidation(unittest.TestCase):
+    def _call(self, payload):
+        response = io.BytesIO(json.dumps(payload).encode())
+        with mock.patch.object(compare.urllib.request, "urlopen", return_value=response), \
+                mock.patch.object(compare.time, "sleep"):
+            return compare.rpc("http://mock", "ledger.getFrontierMomentum", retries=1)
+
+    def test_version_id_and_single_answer_are_required(self):
+        bad = [
+            {"id": 1, "result": None},
+            {"jsonrpc": "1.0", "id": 1, "result": None},
+            {"jsonrpc": "2.0", "result": None},
+            {"jsonrpc": "2.0", "id": 2, "result": None},
+            {"jsonrpc": "2.0", "id": True, "result": None},
+            {"jsonrpc": "2.0", "id": 1, "result": None,
+             "error": {"code": -32000, "message": "boom"}},
+        ]
+        for payload in bad:
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                self._call(payload)
+
+    def test_valid_error_and_null_result_remain_valid(self):
+        with self.assertRaisesRegex(RuntimeError, "-32601"):
+            self._call({"jsonrpc": "2.0", "id": 1,
+                        "error": {"code": -32601, "message": "missing"}})
+        self.assertIsNone(self._call({"jsonrpc": "2.0", "id": 1, "result": None}))
+
+
+class StructuredMethodMissing(unittest.TestCase):
+    def test_structured_minus_32601_code_is_method_missing(self):
+        status, detail = compare.classify_getter(
+            "embedded.future.getX",
+            {"rpcError": "wire text need not contain the code", "rpcCode": -32601},
+            {"result": {"list": []}})
+        self.assertEqual(status, "INFO")
+        self.assertEqual(detail["detail"], "method-missing-on-ref")
+
+    def test_code_substring_in_an_unrelated_message_is_not_method_missing(self):
+        err = ("embedded.bridge.getBridgeInfo: {'code': -32000, 'message': "
+               "'wrapped -32601 from state'}")
+        status, detail = compare.classify_getter(
+            "embedded.bridge.getBridgeInfo",
+            {"rpcError": err, "rpcCode": -32000},
+            {"result": {"unwrapCooldown": 10}})
+        self.assertEqual(status, "FAIL")
+        self.assertEqual(detail["detail"], "error-on-one-side")
+
+    def test_rpc_error_code_reaches_the_real_observation(self):
+        response = io.BytesIO(json.dumps({
+            "jsonrpc": "2.0", "id": 1,
+            "error": {"code": -32601, "message": "missing"},
+        }).encode())
+        with mock.patch.object(compare.urllib.request, "urlopen", return_value=response), \
+                mock.patch.object(compare.time, "sleep"):
+            with self.assertRaises(RuntimeError) as caught:
+                compare.rpc("http://mock", "embedded.future.getX", retries=1)
+        with mock.patch.object(compare, "rpc", side_effect=caught.exception):
+            obs, _ = compare.observe("http://mock", "embedded.future.getX", [], False)
+        self.assertEqual(obs.get("rpcCode"), -32601)
+
+
+class StrictMomentumEvidence(unittest.TestCase):
+    def _answer(self, height=7):
+        return {"list": [{
+            "momentum": {"height": height, "hash": "11" * 32,
+                         "changesHash": "22" * 32, "version": 1,
+                         "chainIdentifier": 1},
+            "blocks": [],
+        }]}
+
+    def _compare(self, ref, test, expected_height=7):
+        return compare.compare_momentum_answer(
+            ref, test, expected_height=expected_height)
+
+    def test_missing_or_non_list_blocks_are_invalid_even_when_equal(self):
+        for label, value in (
+            ("missing", ...), ("null", None), ("boolean", False),
+            ("number", 0), ("string", "not-a-list"), ("object", {}),
+        ):
+            with self.subTest(value=label):
+                ref, test = self._answer(), self._answer()
+                for answer in (ref, test):
+                    if value is ...:
+                        del answer["list"][0]["blocks"]
+                    else:
+                        answer["list"][0]["blocks"] = value
+                status, detail = self._compare(ref, test)
+                self.assertEqual(status, "ERROR")
+                self.assertEqual(detail["detail"], "invalid-momentum-evidence")
+
+    def test_non_object_block_entries_are_invalid_even_when_equal(self):
+        for value in (None, "not-an-object", 0, []):
+            with self.subTest(value=value):
+                ref, test = self._answer(), self._answer()
+                ref["list"][0]["blocks"] = [value]
+                test["list"][0]["blocks"] = [value]
+                status, detail = self._compare(ref, test)
+                self.assertEqual(status, "ERROR")
+                self.assertEqual(detail["detail"], "invalid-momentum-evidence")
+
+    def test_boolean_and_float_heights_are_not_integer_evidence(self):
+        for height, expected in ((True, 1), (7.0, 7)):
+            with self.subTest(height=height):
+                status, detail = self._compare(
+                    self._answer(height), self._answer(height), expected)
+                self.assertEqual(status, "ERROR")
+                self.assertEqual(detail["detail"], "invalid-momentum-evidence")
+
+    def test_valid_empty_blocks_remain_a_pass(self):
+        status, _ = self._compare(self._answer(), self._answer())
+        self.assertEqual(status, "PASS")
+
+
+class StrictPagingEvidence(unittest.TestCase):
+    def _observation(self, pages):
+        def fake_rpc(_endpoint, _method, params=None, **_kwargs):
+            return pages[params[-2]]
+
+        with mock.patch.object(compare, "MAX_PAGES", 5), \
+                mock.patch.object(compare, "rpc", side_effect=fake_rpc):
+            return compare.observe("http://mock", "embedded.token.getAll", [], True)
+
+    def _assert_invalid(self, pages):
+        ref_obs, ref_meta = self._observation(pages)
+        test_obs, test_meta = self._observation(pages)
+        self.assertIn("Invalid", ref_meta)
+        self.assertIn("Invalid", test_meta)
+        status, detail = compare.classify_getter(
+            "embedded.token.getAll", ref_obs, test_obs)
+        self.assertEqual(status, "ERROR")
+        self.assertEqual(detail["detail"], "invalid-paging-evidence")
+
+    def test_malformed_pages_lists_and_counts_are_invalid(self):
+        pages = (
+            None,
+            [],
+            {"count": 0},
+            {"list": None},
+            {"count": 1, "list": None},
+            {"count": 0, "list": {}},
+            {"count": False, "list": []},
+            {"count": -1, "list": []},
+            {"count": 1.0, "list": []},
+        )
+        for page in pages:
+            with self.subTest(page=page):
+                self._assert_invalid({0: page})
+
+    def test_declared_count_cannot_change_between_pages(self):
+        # A smaller second count equal to the merged prefix would otherwise
+        # make the walk look complete; only the stability check rejects it.
+        self._assert_invalid({
+            0: {"count": 1001, "list": [{}] * compare.PAGE},
+            1: {"count": 1000, "list": []},
+        })
+
+    def test_more_items_than_the_declared_count_are_invalid(self):
+        self._assert_invalid({0: {"count": 1, "list": [{}, {}]}})
+
+    def test_oversized_page_is_invalid_even_without_a_count(self):
+        self._assert_invalid({0: {"list": [{}] * (compare.PAGE + 1)}})
+
+    def test_legacy_null_empty_list_is_normalized(self):
+        # v0.0.10 can emit list:null when no entries remain; dev emits [].
+        ref_obs, ref_meta = self._observation({0: {"count": 0, "list": None}})
+        test_obs, _ = self._observation({0: {"count": 0, "list": []}})
+        self.assertNotIn("Invalid", ref_meta)
+        self.assertEqual(ref_obs["result"]["list"], [])
+        status, _ = compare.classify_getter(
+            "embedded.bridge.getAllUnsignedWrapTokenRequests", ref_obs, test_obs)
+        self.assertEqual(status, "PASS")
+
+    def test_legacy_null_expected_terminal_suffix_is_normalized(self):
+        legacy = {0: {"count": 1000, "list": [{}] * compare.PAGE},
+                  1: {"count": 1000, "list": None}}
+        modern = {0: {"count": 1000, "list": [{}] * compare.PAGE},
+                  1: {"count": 1000, "list": []}}
+        ref_obs, ref_meta = self._observation(legacy)
+        test_obs, _ = self._observation(modern)
+        self.assertNotIn("Invalid", ref_meta)
+        self.assertEqual(ref_meta["Pages"], 2)
+        status, _ = compare.classify_getter(
+            "embedded.bridge.getAllUnsignedWrapTokenRequests", ref_obs, test_obs)
+        self.assertEqual(status, "PASS")
+
+    def test_null_page_with_outstanding_entries_is_invalid(self):
+        self._assert_invalid({
+            0: {"count": 1001, "list": [{}] * compare.PAGE},
+            1: {"count": 1001, "list": None},
+        })
+
+    def test_full_declared_page_requires_an_empty_next_page(self):
+        complete = {0: {"count": 1000, "list": [{}] * compare.PAGE},
+                    1: {"count": 1000, "list": []}}
+        ref_obs, ref_meta = self._observation(complete)
+        self.assertNotIn("Invalid", ref_meta)
+        self.assertEqual(ref_meta["Pages"], 2)
+        with_extra = {0: {"count": 1000, "list": [{}] * compare.PAGE},
+                      1: {"count": 1000, "list": [{}]}}
+        test_obs, test_meta = self._observation(with_extra)
+        self.assertEqual(test_meta["Invalid"], "more-items-than-count")
+        status, detail = compare.classify_getter(
+            "embedded.token.getAll", ref_obs, test_obs)
+        self.assertEqual(status, "ERROR")
+        self.assertEqual(detail["detail"], "invalid-paging-evidence")
+
+    def test_valid_multi_page_and_missing_count_controls_pass(self):
+        complete = {
+            0: {"count": 1001, "list": [{}] * compare.PAGE},
+            1: {"count": 1001, "list": [{}]},
+        }
+        ref_obs, _ = self._observation(complete)
+        test_obs, _ = self._observation(complete)
+        status, _ = compare.classify_getter(
+            "embedded.token.getAll", ref_obs, test_obs)
+        self.assertEqual(status, "PASS")
+        self.assertEqual(len(ref_obs["result"]["list"]), 1001)
+
+        # Some list APIs have no count field; an explicit terminal list is
+        # still complete evidence when its shape is valid.
+        ref_obs, ref_meta = self._observation({0: {"list": []}})
+        test_obs, _ = self._observation({0: {"list": []}})
+        self.assertNotIn("Invalid", ref_meta)
+        status, _ = compare.classify_getter(
+            "embedded.token.getAll", ref_obs, test_obs)
+        self.assertEqual(status, "PASS")
+
 
 if __name__ == "__main__":
     unittest.main()
