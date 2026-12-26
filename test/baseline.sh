@@ -34,7 +34,7 @@ S="$(cd "$1" && pwd)" || exit 2
 cd "$ROOT" || exit 2
 
 # A known environment: nothing inherited may change what is built, started or run.
-unset FAST IMAGE GOIMG DEVNET_IMAGE DEVNET_GENESIS GOFLAGS GOEXPERIMENT GOARCH GOOS COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES E2E_RPC E2E_CHAIN_ID E2E_MIN_HEIGHT E2E_DESTRUCTIVE E2E_COVERAGE E2E_NODES E2E_GENESIS
+unset FAST IMAGE GOIMG DEVNET_IMAGE DEVNET_GENESIS GOFLAGS GOEXPERIMENT GOARCH GOOS COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES E2E_RPC E2E_CHAIN_ID E2E_MIN_HEIGHT E2E_DESTRUCTIVE E2E_COVERAGE E2E_NODES E2E_GENESIS E2E_STAGED
 export E2E_NODES="pillar,pillar2,pillar3,rpc,observer"   # the driver checks all five through docker exec
 export GOWORK=off
 # Settings saved with `go env -w` (a GOFLAGS of -run=^$, say) would apply even
@@ -240,11 +240,11 @@ FASTG="TestFastAccelerator TestFastBridgeAdmin TestFastPillar TestFastPlasma Tes
 NORMG="TestAccelerator TestHtlc TestLedger TestPillar TestPlasma TestPtlc TestSentinel TestSpork TestSporkEdge TestSporkLadder TestStake TestToken TestVerifierAccountRules TestVerifierMomentumRules"
 skips() {
   case "$1" in
-    stock)         echo "TestHaltOnUnknownSpork TestPtlc TestSporkStagedEnforcement TestSporkUnknownBinary $FASTG" ;;
-    mainnet-like)  echo "TestHaltOnUnknownSpork TestPtlc TestSporkEdge TestSporkStagedEnforcement TestSporkUnknownBinary $FASTG" ;;
-    all-on)        echo "TestHaltOnUnknownSpork TestSporkStagedEnforcement TestSporkUnknownBinary $FASTG" ;;
-    all-off)       echo "TestAccelerator TestHaltOnUnknownSpork TestHtlc TestPtlc TestSporkEdge TestSporkStagedEnforcement TestSporkUnknownBinary $FASTG" ;;
-    fast)          echo "TestHaltOnUnknownSpork TestSporkStagedEnforcement TestSporkUnknownBinary $NORMG" ;;
+    stock)         echo "TestHaltOnUnknownSpork TestPtlc TestSporkOfflineAcrossEnforcement TestSporkStagedEnforcement TestSporkUnknownBinary $FASTG" ;;
+    mainnet-like)  echo "TestHaltOnUnknownSpork TestPtlc TestSporkEdge TestSporkOfflineAcrossEnforcement TestSporkStagedEnforcement TestSporkUnknownBinary $FASTG" ;;
+    all-on)        echo "TestHaltOnUnknownSpork TestSporkOfflineAcrossEnforcement TestSporkStagedEnforcement TestSporkUnknownBinary $FASTG" ;;
+    all-off)       echo "TestAccelerator TestHaltOnUnknownSpork TestHtlc TestPtlc TestSporkEdge TestSporkOfflineAcrossEnforcement TestSporkStagedEnforcement TestSporkUnknownBinary $FASTG" ;;
+    fast)          echo "TestHaltOnUnknownSpork TestSporkOfflineAcrossEnforcement TestSporkStagedEnforcement TestSporkUnknownBinary $NORMG" ;;
     destructive) ;;   # run with -run, so no other group is even started
   esac | tr ' ' '\n' | grep . | sort
 }

@@ -420,3 +420,295 @@ func TestSporkStagedEnforcement(t *testing.T) {
 		}
 	})
 }
+
+// TestSporkOfflineAcrossEnforcement covers TEST-PLAN.md S-3 on the staged
+// genesis: a node stopped before DynamicPlasmaSpork's enforcement height syncs
+// through that height when it starts again. This is a separate, non-parallel
+// case so the all-five-node S-2 boundary checks above remain intact.
+//
+// Run it alone on a fresh staged devnet, after the libp2p switch at 20 but
+// positioned below Dynamic Plasma at 30:
+//
+//	E2E_STAGED=1 E2E_NODES=pillar,pillar2,pillar3,rpc,observer \
+//	E2E_GENESIS="$PWD/test/devnet/genesis/staged.json" E2E_MIN_HEIGHT=22 \
+//	go test -count=1 -tags e2e ./test/e2e/ -run TestSporkOfflineAcrossEnforcement -timeout 60m
+//
+// E2E_STAGED=1 is the opt-in because the observer is deliberately stopped.
+// Every node is read through docker exec; no extra host RPC ports are needed.
+// A failure can leave the observer down until the cleanup starts it. The
+// explicit package timeout exceeds the case's bounded waits, so cleanup runs
+// before the process is killed.
+func TestSporkOfflineAcrossEnforcement(t *testing.T) {
+	if os.Getenv("E2E_STAGED") != "1" {
+		t.Skip("S-3 stops the observer; set E2E_STAGED=1 to opt in")
+	}
+	if os.Getenv("E2E_DESTRUCTIVE") == "1" {
+		t.Skip("skipped in a destructive run")
+	}
+	if fast {
+		t.Skip("the fast variant enforces every spork from height 0")
+	}
+	H := sporkHeights["dynamic-plasma"]
+	libp2pH := sporkHeights["libp2p"]
+	if H != 30 || libp2pH != 20 {
+		t.Skipf("needs the staged genesis: dynamic-plasma/libp2p at 30/20, this chain has %d/%d", H, libp2pH)
+	}
+	containers := net.Containers
+	wantContainers := []string{
+		"znnd-devnet-pillar", "znnd-devnet-pillar2", "znnd-devnet-pillar3",
+		"znnd-devnet-rpc", "znnd-devnet-observer",
+	}
+	if len(containers) != len(wantContainers) {
+		t.Fatalf("S-3 needs all five devnet roles through E2E_NODES; got %v", containers)
+	}
+	for i := range wantContainers {
+		if containers[i] != wantContainers[i] {
+			t.Fatalf("S-3 needs E2E_NODES=pillar,pillar2,pillar3,rpc,observer in that order; got %v", containers)
+		}
+	}
+	observer := wantContainers[len(wantContainers)-1]
+
+	t.Run("S-3_offline_across_dynamic_plasma", func(t *testing.T) {
+		cover(t, "E7", "spork", "DynamicPlasmaSpork")
+		docker := func(args ...string) (string, error) {
+			out, err := exec.Command("docker", args...).CombinedOutput()
+			return strings.TrimSpace(string(out)), err
+		}
+		momentumAt := func(ctx context.Context, container string, height uint64) (types.Hash, error) {
+			var answer struct {
+				List []struct {
+					Hash   types.Hash `json:"hash"`
+					Height uint64     `json:"height"`
+				} `json:"list"`
+			}
+			if err := containerCaller(ctx, container)(&answer, "ledger.getMomentumsByHeight", height, 1); err != nil {
+				return types.Hash{}, err
+			}
+			if len(answer.List) != 1 || answer.List[0].Height != height {
+				return types.Hash{}, fmt.Errorf("height %d returned %+v", height, answer.List)
+			}
+			return answer.List[0].Hash, nil
+		}
+		frontierAt := func(ctx context.Context, container string) (types.HashHeight, error) {
+			var answer types.HashHeight
+			err := containerCaller(ctx, container)(&answer, "ledger.getFrontierMomentum")
+			return answer, err
+		}
+		agreeAmong := func(nodes []string, height uint64) types.Hash {
+			t.Helper()
+			deadline := time.Now().Add(wait)
+			ctx, cancel := context.WithDeadline(context.Background(), deadline)
+			defer cancel()
+			var lastErr error
+			for {
+				var ref types.Hash
+				complete := true
+				for i, container := range nodes {
+					got, err := momentumAt(ctx, container, height)
+					if err != nil {
+						lastErr = fmt.Errorf("%s at %d: %w", container, height, err)
+						complete = false
+						break
+					}
+					if i == 0 {
+						ref = got
+					} else if got != ref {
+						t.Fatalf("nodes disagree at height %d: %s has %s, %s has %s", height, nodes[0], ref, container, got)
+					}
+				}
+				if complete {
+					return ref
+				}
+				if time.Now().After(deadline) {
+					t.Fatalf("nodes %v did not answer height %d within %v: %v", nodes, height, wait, lastErr)
+				}
+				time.Sleep(2 * time.Second)
+			}
+		}
+		observerRunning := func() (bool, error) {
+			out, err := docker("inspect", "-f", "{{.State.Running}}", observer)
+			if err != nil {
+				return false, fmt.Errorf("docker inspect %s: %v (%s)", observer, err, out)
+			}
+			switch out {
+			case "true":
+				return true, nil
+			case "false":
+				return false, nil
+			default:
+				return false, fmt.Errorf("unexpected running state %q", out)
+			}
+		}
+
+		before, err := net.Frontier()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if before.Height <= libp2pH || before.Height > H-3 {
+			t.Skipf("run positioned in (%d, %d]: frontier is %d (set E2E_MIN_HEIGHT=22)", libp2pH, H-3, before.Height)
+		}
+		if got := agreeAmong(containers, before.Height); got != before.Hash {
+			t.Fatalf("initial primary hash %s does not match the five-node hash %s at %d", before.Hash, got, before.Height)
+		}
+
+		// The agreement check above may have waited for a lagging node. Refresh
+		// both samples after that wait and prove the refreshed primary hash is
+		// still the five-node hash immediately before the stop.
+		before, err = net.Frontier()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), wait)
+		observerBefore, err := frontierAt(ctx, containers[len(containers)-1])
+		cancel()
+		if err != nil {
+			t.Fatalf("observer frontier before stop: %v", err)
+		}
+		if before.Height > H-2 || observerBefore.Height > H-2 || observerBefore.Height != before.Height {
+			t.Skipf("observer/primary frontiers %d/%d are not safely below %d", observerBefore.Height, before.Height, H)
+		}
+		if got := agreeAmong(containers, before.Height); got != before.Hash {
+			t.Fatalf("refreshed primary hash %s does not match the five-node hash %s at %d", before.Hash, got, before.Height)
+		}
+		// That second agreement can itself wait. Take one final primary/observer
+		// sample and refuse to stop from an earlier view if either node moved.
+		finalBefore, err := net.Frontier()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel = context.WithTimeout(context.Background(), wait)
+		finalObserverBefore, err := frontierAt(ctx, observer)
+		cancel()
+		if err != nil {
+			t.Fatalf("final observer frontier before stop: %v", err)
+		}
+		if finalBefore.Height != before.Height || finalBefore.Hash != before.Hash ||
+			finalObserverBefore.Height != before.Height || finalObserverBefore.Hash != before.Hash {
+			t.Skipf("frontiers moved during final agreement: primary %d/%s -> %d/%s, observer %d/%s; retry on a fresh chain",
+				before.Height, before.Hash, finalBefore.Height, finalBefore.Hash,
+				finalObserverBefore.Height, finalObserverBefore.Hash)
+		}
+		before = finalBefore
+		observerBefore = finalObserverBefore
+
+		if out, err := docker("stop", observer); err != nil {
+			t.Fatalf("stop %s: %v (%s)", observer, err, out)
+		}
+		stopped := true
+		t.Cleanup(func() {
+			if stopped {
+				_, _ = docker("start", observer)
+			}
+		})
+		if running, err := observerRunning(); err != nil || running {
+			t.Fatalf("observer running after docker stop: %v (err %v)", running, err)
+		}
+		stoppedAt, err := net.Frontier()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stoppedAt.Height >= H {
+			t.Skipf("observer stopped too late: network frontier %d is not below enforcement height %d", stoppedAt.Height, H)
+		}
+		t.Logf("observer stopped with local/network heights %d/%d; keeping it offline across Dynamic Plasma enforcement at %d", observerBefore.Height, stoppedAt.Height, H)
+
+		if err := net.WaitHeight(H+2, 10*time.Minute); err != nil {
+			t.Fatal(err)
+		}
+		online := containers[:len(containers)-1]
+		for _, height := range []uint64{H - 1, H, H + 1} {
+			agreeAmong(online, height)
+		}
+		if running, err := observerRunning(); err != nil || running {
+			t.Fatalf("observer did not stay offline across %d: running=%v (err %v)", H, running, err)
+		}
+
+		if out, err := docker("start", observer); err != nil {
+			t.Fatalf("restart %s: %v (%s)", observer, err, out)
+		}
+		stopped = false
+		type syncState struct {
+			State         uint64 `json:"state"`
+			CurrentHeight uint64 `json:"currentHeight"`
+			TargetHeight  uint64 `json:"targetHeight"`
+		}
+		deadline := time.Now().Add(5 * time.Minute)
+		ctx, cancel = context.WithDeadline(context.Background(), deadline)
+		defer cancel()
+		var lastSync syncState
+		var lastSyncErr error
+		for {
+			lastSyncErr = containerCaller(ctx, observer)(&lastSync, "stats.syncInfo")
+			if lastSyncErr == nil && lastSync.State == 2 &&
+				lastSync.CurrentHeight == lastSync.TargetHeight && lastSync.CurrentHeight >= H+2 {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("observer did not sync through height %d within %v: state=%+v err=%v", H, 5*time.Minute, lastSync, lastSyncErr)
+			}
+			time.Sleep(2 * time.Second)
+		}
+		t.Logf("observer recovered at height %d (target %d, sync state %d)", lastSync.CurrentHeight, lastSync.TargetHeight, lastSync.State)
+
+		frontier, err := net.Frontier()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, height := range []uint64{H - 1, H, H + 1, frontier.Height} {
+			got := agreeAmong(containers, height)
+			canonicalCtx, canonicalCancel := context.WithTimeout(context.Background(), wait)
+			canonical, err := momentumAt(canonicalCtx, containers[0], height)
+			canonicalCancel()
+			if err != nil || got != canonical {
+				t.Fatalf("canonical hash mismatch at %d: agreed %s, pillar %s (err %v)", height, got, canonical, err)
+			}
+		}
+
+		type sporkState struct {
+			Activated         bool
+			EnforcementHeight uint64
+		}
+		sporksAt := func(container string) (map[types.Hash]sporkState, error) {
+			var answer struct {
+				List []struct {
+					Id                types.Hash `json:"id"`
+					Activated         bool       `json:"activated"`
+					EnforcementHeight uint64     `json:"enforcementHeight"`
+				} `json:"list"`
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), wait)
+			defer cancel()
+			if err := containerCaller(ctx, container)(&answer, "embedded.spork.getAll", 0, 50); err != nil {
+				return nil, err
+			}
+			out := make(map[types.Hash]sporkState, len(answer.List))
+			for _, spork := range answer.List {
+				if _, duplicate := out[spork.Id]; duplicate {
+					return nil, fmt.Errorf("duplicate spork id %s", spork.Id)
+				}
+				out[spork.Id] = sporkState{spork.Activated, spork.EnforcementHeight}
+			}
+			return out, nil
+		}
+		wantSporks, err := sporksAt(containers[0])
+		if err != nil {
+			t.Fatalf("reference spork table: %v", err)
+		}
+		gotSporks, err := sporksAt(observer)
+		if err != nil {
+			t.Fatalf("observer spork table: %v", err)
+		}
+		wantDynamic, ok := wantSporks[types.DynamicPlasmaSpork.SporkId]
+		if len(wantSporks) == 0 || !ok || !wantDynamic.Activated || wantDynamic.EnforcementHeight != H {
+			t.Fatalf("reference spork table does not contain Dynamic Plasma activated at %d: %+v", H, wantSporks)
+		}
+		if len(gotSporks) != len(wantSporks) {
+			t.Errorf("observer spork count %d, want %d", len(gotSporks), len(wantSporks))
+		}
+		for id, want := range wantSporks {
+			if got, ok := gotSporks[id]; !ok || got != want {
+				t.Errorf("observer spork %s = %+v (present %v), want %+v", id, got, ok, want)
+			}
+		}
+	})
+}

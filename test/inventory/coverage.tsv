@@ -171,7 +171,7 @@ spork	HtlcSpork	E7:LAD-1
 spork	PtlcSpork	E7:LAD-1
 spork	BridgeAndLiquiditySpork	E7:LAD-1
 spork	Libp2pSpork	
-spork	DynamicPlasmaSpork	E7:LAD-1 E7:S-7
+spork	DynamicPlasmaSpork	E7:LAD-1 E7:S-3 E7:S-7
 spork	EmbeddedRefundSpork	
 spork	EpochRewardTermsSpork	
 verifier-rule	accountVerifier.getContext	E1:B-1 E2:B-5d E6:B-5c
