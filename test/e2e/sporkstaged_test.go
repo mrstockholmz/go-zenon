@@ -471,7 +471,9 @@ func TestSporkOfflineAcrossEnforcement(t *testing.T) {
 	t.Run("S-3_offline_across_dynamic_plasma", func(t *testing.T) {
 		cover(t, "E7", "spork", "DynamicPlasmaSpork")
 		docker := func(args ...string) (string, error) {
-			out, err := exec.Command("docker", args...).CombinedOutput()
+			ctx, cancel := context.WithTimeout(context.Background(), wait)
+			defer cancel()
+			out, err := exec.CommandContext(ctx, "docker", args...).CombinedOutput()
 			return strings.TrimSpace(string(out)), err
 		}
 		momentumAt := func(ctx context.Context, container string, height uint64) (types.Hash, error) {
@@ -490,9 +492,17 @@ func TestSporkOfflineAcrossEnforcement(t *testing.T) {
 			return answer.List[0].Hash, nil
 		}
 		frontierAt := func(ctx context.Context, container string) (types.HashHeight, error) {
-			var answer types.HashHeight
-			err := containerCaller(ctx, container)(&answer, "ledger.getFrontierMomentum")
-			return answer, err
+			var answer *types.HashHeight
+			if err := containerCaller(ctx, container)(&answer, "ledger.getFrontierMomentum"); err != nil {
+				return types.HashHeight{}, err
+			}
+			if answer == nil {
+				return types.HashHeight{}, fmt.Errorf("%s returned a null frontier", container)
+			}
+			if answer.Height == 0 || answer.Hash == (types.Hash{}) {
+				return types.HashHeight{}, fmt.Errorf("%s returned an invalid frontier: %+v", container, *answer)
+			}
+			return *answer, nil
 		}
 		agreeAmong := func(nodes []string, height uint64) types.Hash {
 			t.Helper()
@@ -591,15 +601,24 @@ func TestSporkOfflineAcrossEnforcement(t *testing.T) {
 		before = finalBefore
 		observerBefore = finalObserverBefore
 
+		t.Cleanup(func() {
+			running, err := observerRunning()
+			if err != nil {
+				t.Errorf("observer state during cleanup: %v", err)
+				return
+			}
+			if running {
+				return
+			}
+			if out, err := docker("start", observer); err != nil {
+				t.Errorf("restore observer %s: %v (%s)", observer, err, out)
+				return
+			}
+			t.Logf("restored %s during cleanup", observer)
+		})
 		if out, err := docker("stop", observer); err != nil {
 			t.Fatalf("stop %s: %v (%s)", observer, err, out)
 		}
-		stopped := true
-		t.Cleanup(func() {
-			if stopped {
-				_, _ = docker("start", observer)
-			}
-		})
 		if running, err := observerRunning(); err != nil || running {
 			t.Fatalf("observer running after docker stop: %v (err %v)", running, err)
 		}
@@ -626,7 +645,6 @@ func TestSporkOfflineAcrossEnforcement(t *testing.T) {
 		if out, err := docker("start", observer); err != nil {
 			t.Fatalf("restart %s: %v (%s)", observer, err, out)
 		}
-		stopped = false
 		type syncState struct {
 			State         uint64 `json:"state"`
 			CurrentHeight uint64 `json:"currentHeight"`
